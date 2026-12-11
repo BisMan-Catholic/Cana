@@ -1,184 +1,39 @@
 name: TestFlight
 
-# Archives signed Release builds and uploads them to App Store Connect, where they show
-# up in TestFlight once Apple finishes processing (usually 5–15 minutes):
-#   • iOS: the iPhone/iPad app with the Apple Watch app and widgets inside
-#   • macOS: the Mac app (same app record, universal purchase)
-#
-# Runs when you publish a release / push a version tag (v1.0.0 → version 1.0.0), or on
-# demand from the Actions tab. The build number is the workflow run number.
-#
-# Signing is fully automatic: Xcode uses the App Store Connect API key to create or
-# fetch the distribution certificates and provisioning profiles in the cloud.
 on:
   push:
-    tags: ['v*']
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
-        description: Marketing version (leave blank to use the one in project.yml)
+        description: Marketing version (blank = the one in project.yml)
         required: false
       platforms:
         description: Which apps to upload
         type: choice
-        default: both
-        options: [both, ios, macos]
+        default: all
+        options: [all, iOS, macOS]
 
-concurrency:
-  group: testflight
-  cancel-in-progress: false
-
-env:
-  ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-  ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-  TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-  BUILD_NUMBER: ${{ github.run_number }}
+permissions:
+  contents: read
 
 jobs:
-  version:
-    name: Work out version
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v5
-      - id: version
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/v}"
-          elif [ -n "${{ inputs.version }}" ]; then
-            VERSION="${{ inputs.version }}"
-          else
-            VERSION=$(grep -E '^\s+MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"(.*)".*/\1/')
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building $VERSION ($BUILD_NUMBER)"
-
-  upload:
-    name: Archive & upload (${{ matrix.platform }})
-    needs: version
-    runs-on: xcode-27
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: ios
-            scheme: Cana
-            destination: generic/platform=iOS
-          - platform: macos
-            scheme: CanaMac
-            destination: generic/platform=macOS
-    steps:
-      - name: Skip?
-        id: skip
-        run: |
-          WANT="${{ inputs.platforms }}"
-          if [ -n "$WANT" ] && [ "$WANT" != both ] && [ "$WANT" != "${{ matrix.platform }}" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: actions/checkout@v5
-        if: steps.skip.outputs.skip != 'true'
-
-      - name: Check secrets
-        if: steps.skip.outputs.skip != 'true'
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          for name in ASC_KEY_ID ASC_ISSUER_ID TEAM_ID ASC_KEY_P8; do
-            if [ -z "${!name}" ]; then echo "::error::Missing secret for $name"; exit 1; fi
-          done
-
-      - name: Write API key
-        if: steps.skip.outputs.skip != 'true'
-        env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: |
-          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s' "$ASC_KEY_P8" > "$KEY_PATH"
-          echo "KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
-
-      - name: Generate project
-        if: steps.skip.outputs.skip != 'true'
-        run: |
-          command -v xcodegen >/dev/null || brew install xcodegen
-          xcodegen generate
-
-      - name: Archive
-        if: steps.skip.outputs.skip != 'true'
-        run: |
-          set -o pipefail
-          xcodebuild archive \
-            -project Cana.xcodeproj \
-            -scheme ${{ matrix.scheme }} \
-            -configuration Release \
-            -destination '${{ matrix.destination }}' \
-            -archivePath "$RUNNER_TEMP/Cana-${{ matrix.platform }}.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            MARKETING_VERSION="${{ needs.version.outputs.version }}" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
-            | xcbeautify --renderer github-actions || exit 1
-
-      - name: Check the Watch app is embedded
-        if: steps.skip.outputs.skip != 'true' && matrix.platform == 'ios'
-        run: |
-          APP="$RUNNER_TEMP/Cana-ios.xcarchive/Products/Applications/Cana.app"
-          ls "$APP/Watch" "$APP/PlugIns"
-          test -d "$APP/Watch/Cana.app" || { echo "::error::Watch app is missing from the archive"; exit 1; }
-
-      - name: Upload to App Store Connect
-        if: steps.skip.outputs.skip != 'true'
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0">
-          <dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>${TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict>
-          </plist>
-          EOF
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Cana-${{ matrix.platform }}.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export-${{ matrix.platform }}" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            | xcbeautify --renderer github-actions || exit 1
-
-      - name: Summary
-        if: steps.skip.outputs.skip != 'true'
-        run: |
-          echo "### Uploaded Cana (${{ matrix.platform }}) ${{ needs.version.outputs.version }} (${BUILD_NUMBER})" >> "$GITHUB_STEP_SUMMARY"
-          echo "It will appear in TestFlight after Apple finishes processing." >> "$GITHUB_STEP_SUMMARY"
-          echo "To ship it, run **App Store Release** with version \`${{ needs.version.outputs.version }}\` and build \`${BUILD_NUMBER}\`." >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Remove API key
-        if: always()
-        run: rm -f "${KEY_PATH:-/nonexistent}"
+  testflight:
+    uses: BisMan-Catholic/.github/.github/workflows/app-testflight.yml@main
+    with:
+      version: ${{ inputs.version }}
+      # The iPhone/iPad app (with the Watch app and widgets inside) and the Mac app.
+      targets: |
+        Cana iOS
+        CanaMac macOS
+      only: ${{ inputs.platforms }}
+      embedded-watch-app: true
+    secrets: inherit
 
   screenshots:
-    name: App Store screenshots
-    # Captures fresh screenshots of this version and uploads them. A screenshot
-    # problem never fails the TestFlight run.
-    needs: version
+    needs: testflight
     uses: ./.github/workflows/screenshots.yml
     with:
-      version: ${{ needs.version.outputs.version }}
-      platforms: ${{ inputs.platforms || 'both' }}
-      mode: capture
+      version: ${{ needs.testflight.outputs.version }}
+      only: ${{ inputs.platforms }}
     secrets: inherit

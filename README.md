@@ -1,8 +1,18 @@
 <p align="center"><img src="Design/cana-mark.png" width="140" alt="Cana logo"></p>
 
-# Cana
+<h1 align="center">Cana</h1>
 
-Natural Family Planning charting for couples, on iPhone, iPad, Mac and Apple Watch.
+<p align="center"><b>Natural Family Planning charting for couples, on iPhone, iPad, Mac and Apple Watch.</b></p>
+
+<p align="center">
+  <a href="https://github.com/BisMan-Catholic/Cana/actions/workflows/build.yml"><img src="https://github.com/BisMan-Catholic/Cana/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://github.com/BisMan-Catholic/Cana/actions/workflows/validate.yml"><img src="https://github.com/BisMan-Catholic/Cana/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
+  <img src="https://img.shields.io/badge/iOS%20%C2%B7%20macOS%20%C2%B7%20watchOS-27%2B-blue" alt="iOS, macOS and watchOS 27+">
+  <img src="https://img.shields.io/badge/price-free-brightgreen" alt="Free">
+  <img src="https://img.shields.io/badge/data%20collected-none-brightgreen" alt="Data Not Collected">
+</p>
+
+---
 
 Cana supports six methods, each charted in its own notation:
 
@@ -27,13 +37,41 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Other apps' PDFs are read best-effort, with a preview before importing.
 - **Apple Watch:** today's status and quick logging. **Widgets:** cycle day and stamp on the Home Screen and Lock Screen, hidden when the device is locked.
 
-## Project layout
+## Getting started
+
+1. Open Cana and say who you are: **I'm the wife**, **I'm the husband**, **I'm charting for myself** (for your own health, without a linked husband for now) or **I'm a provider or instructor**.
+2. Pick the method you were taught. Each one charts in its own notation.
+3. To chart together, invite your spouse from **Share**. They join with their own iCloud account.
+4. Turn on Apple Health on the wife's iPhone if you'd like the chart saved there, and the daily reminder if you'd like one.
+
+Already charting in another app? Import its CSV (or PDF) export, and check the preview before importing.
+
+## Privacy
+
+Cana doesn't collect anything. Your chart lives on your devices and in your iCloud account, and in your spouse's and any provider's only if you share it with them. The developer can't see it. Cana only writes to Apple Health, from the wife's iPhone, and never reads from it. There are no analytics, ads or third-party SDKs. Read the full [privacy policy](PRIVACY.md).
+
+## Requirements
+
+- iPhone or iPad with iOS or iPadOS 27 or later
+- Mac with macOS 27 or later (optional)
+- Apple Watch with watchOS 27 or later (optional)
+- iCloud turned on, for sync and sharing
+
+## Support
+
+Found a bug or have an idea? [Open an issue](https://github.com/BisMan-Catholic/Cana/issues). Please don't attach your real chart; use made-up observations.
+
+---
+
+## Development
+
+### Project layout
 
 ```
 App/
   Shared/       Core Data + CloudKit stack, session/roles, Health sync, theme   (iOS, macOS, watchOS)
   SharedUI/     SwiftUI screens, PDF export, email, iCloud sharing UI          (iOS, macOS)
-  iOS/ macOS/ watchOS/ Widgets/   app entry points
+  iOS/ macOS/ watchOS/ Widgets/ Messages/   app entry points
   Resources/    asset catalog (icons, logo), privacy manifest
 Packages/CanaKit/   method rules, notation, CSV — plain Swift with unit tests
 UITests/            App Store screenshot tests (iPhone, iPad, Watch, Mac)
@@ -42,7 +80,7 @@ Design/             logo source (SVG) — scripts/render-icons.sh renders the ic
 project.yml         XcodeGen project spec
 ```
 
-## Building
+### Building
 
 Requires Xcode 27 (iOS 27, iPadOS 27, macOS 27, watchOS 27).
 
@@ -58,15 +96,15 @@ Create `Configs/Local.xcconfig` (it's git-ignored) with your team:
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
 ```
 
-### One-time Apple Developer setup
+#### One-time Apple Developer setup
 
 1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp` and the `.widgets` extension.
 2. Create the iCloud container `iCloud.<bundle id>` and the app group `group.<bundle id>`, and enable iCloud (CloudKit), Push Notifications, HealthKit and App Groups on the App IDs.
 3. Create the CloudKit schema with `scripts/setup-cloudkit-schema.sh`, then deploy it to Production. See [docs/RELEASING.md](docs/RELEASING.md).
 
-## Releasing
+### Releasing
 
-Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds to TestFlight and refreshes the App Store screenshots. The **App Store Release** workflow submits a build for review. Setup and steps are in [docs/RELEASING.md](docs/RELEASING.md). The privacy policy is in [PRIVACY.md](PRIVACY.md).
+Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds to TestFlight and refreshes the App Store screenshots. The **App Store Release** workflow submits a build for review. The workflows are the shared ones in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github), whose README covers the release steps and setup; Cana's own setup (identifiers, the CloudKit schema, screenshots, review notes) is in [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Tests
 
@@ -74,9 +112,9 @@ Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds
 swift test --package-path Packages/CanaKit
 ```
 
-CI runs the rules tests on Linux and macOS, and builds all three apps and their screenshot UI tests.
+CI (**Build**) runs the rules tests on Linux and macOS, and builds all three apps and their screenshot UI tests.
 
-## Data model
+### Data model
 
 | Entity | What it holds | Where |
 | --- | --- | --- |
@@ -85,3 +123,7 @@ CI runs the rules tests on Linux and macOS, and builds all three apps and their 
 | `CDCycle` | A cycle's first day | Under the chart |
 | `CDProvider` | Provider name, email, practice | Under the chart |
 | `CDCycleSnapshot` | A frozen copy of one cycle (CSV + PDF) sent to a provider | Its own zone; shared read-only |
+
+## License
+
+© 2026 BisMan Catholic. All rights reserved.

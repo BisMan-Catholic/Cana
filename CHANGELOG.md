@@ -1,6 +1,8 @@
 # Changelog
 
-All notable changes to Cana are documented here.
+All notable changes to Cana are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - Unreleased
 
@@ -23,3 +25,5 @@ First release.
 - Import Cana CSV/PDF files exactly, and CSVs from other apps. Export the chart as CSV and any cycle as PDF
 - Apple Watch app for today's status and quick logging
 - Home Screen and Lock Screen widgets, hidden while the device is locked
+
+[1.0.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v1.0.0
