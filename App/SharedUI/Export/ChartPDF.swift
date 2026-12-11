@@ -130,7 +130,7 @@ struct ChartPrintPage: View {
 
 @MainActor
 enum ChartPDF {
-    static let csvMarker = "cana-csv-v1"
+    nonisolated static let csvMarker = "cana-csv-v1"
 
     static func render(_ doc: PrintableCycle) -> Data {
         let pages = doc.pages
@@ -150,7 +150,7 @@ enum ChartPDF {
     }
 
     /// Stores the cycle's CSV in the PDF's metadata so Cana can import it exactly.
-    static func embed(csv: String, title: String, in pdf: Data) -> Data {
+    nonisolated static func embed(csv: String, title: String, in pdf: Data) -> Data {
         guard let document = PDFDocument(data: pdf) else { return pdf }
         var attributes = document.documentAttributes ?? [:]
         attributes[PDFDocumentAttribute.titleAttribute] = title
@@ -160,7 +160,7 @@ enum ChartPDF {
         return document.dataRepresentation() ?? pdf
     }
 
-    static func embeddedCSV(in document: PDFDocument) -> String? {
+    nonisolated static func embeddedCSV(in document: PDFDocument) -> String? {
         let raw = document.documentAttributes?[PDFDocumentAttribute.keywordsAttribute]
         var tokens: [String] = []
         if let list = raw as? [String] {
