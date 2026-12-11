@@ -163,7 +163,7 @@ targets:
         CKSharingSupported: true
         ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.medical
-        NSHumanReadableCopyright: "© 2026 Bisman Automations"
+        NSHumanReadableCopyright: "© 2026 BisMan Catholic"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

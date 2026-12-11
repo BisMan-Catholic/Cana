@@ -24,4 +24,4 @@ Cana doesn't collect, store or share any of your data with the developer or with
 - **Health data:** remove it in the Health app (**Browse → Cycle Tracking**, or **Settings → Health → Data Access & Devices → Cana**).
 - **Everything:** delete Cana's data in **Settings → [your name] → iCloud → Manage Storage**.
 
-**Contact.** Open an issue at https://github.com/bisman-automations/Cana/issues.
+**Contact.** Open an issue at https://github.com/BisMan-Catholic/Cana/issues.

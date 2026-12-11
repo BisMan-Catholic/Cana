@@ -50,15 +50,13 @@ Go to **Settings → Secrets and variables → Actions**:
 
 ### 5. Runner
 
-Every job except the Linux tests runs on the `xcode-27` runner, the same one Two Cents uses. The repository must be allowed to use it: in the org, go to **Settings → Actions → Runner groups**.
+Every job except the Linux tests runs on `xcode-27`, a GitHub-hosted larger macOS runner set up at the organization level. Larger runners belong to one org, so the **BisMan-Catholic** org needs its own:
 
-Mac screenshots drive the Mac app through UI tests, so the runner Mac must allow UI automation without a password prompt. Run this once on that Mac:
+1. Go to **Settings → Actions → Runners → New runner → New GitHub-hosted runner**.
+2. Choose a macOS image that has Xcode 27, and name the runner `xcode-27`. Use the same settings as in bisman-automations.
+3. Allow the Cana (and Two Cents) repositories to use it. Larger runners need a paid org plan.
 
-```sh
-sudo automationmodetool enable-automationmode-without-authentication
-```
-
-Without it, only the Mac screenshot step fails. The iPhone, iPad and Watch screenshots don't need it.
+Mac screenshots drive the Mac app through UI tests. GitHub-hosted macOS runners allow UI automation by default. If you ever use a self-hosted Mac instead, run `sudo automationmodetool enable-automationmode-without-authentication` on it once. Without it, only the Mac screenshot step fails.
 
 ### 6. Approval gate (recommended)
 
