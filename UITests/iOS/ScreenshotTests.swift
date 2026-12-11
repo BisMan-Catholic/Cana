@@ -32,4 +32,16 @@ final class ScreenshotTests: ScreenshotTestCase {
         snap("06-SymptoThermal", of: app, after: app.staticTexts["Summary"])
         app.terminate()
     }
+
+    /// iMessage app screenshots ("iMessage" in the name sends them to the iMessage section).
+    @MainActor
+    func testMessagesScreenshots() {
+        let compact = launch(scene: "messages-compact")
+        snap("iMessage-01-SendCycle", of: compact, after: compact.buttons["Send This Cycle"])
+        compact.terminate()
+
+        let expanded = launch(scene: "messages-expanded")
+        snap("iMessage-02-ChooseCycle", of: expanded, after: expanded.buttons["Send"])
+        expanded.terminate()
+    }
 }

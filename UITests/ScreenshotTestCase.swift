@@ -8,9 +8,11 @@ class ScreenshotTestCase: XCTestCase {
     }
 
     @MainActor
-    func launch(method: String? = nil) -> XCUIApplication {
+    func launch(method: String? = nil, scene: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-screenshots"] + (method.map { ["-screenshotMethod", $0] } ?? [])
+        app.launchArguments = ["-screenshots"]
+            + (method.map { ["-screenshotMethod", $0] } ?? [])
+            + (scene.map { ["-screenshotScene", $0] } ?? [])
         app.launch()
         return app
     }

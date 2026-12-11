@@ -7,6 +7,8 @@ Usage: collect_screenshots.py <exported-attachments-dir> <device-label> <output-
 mapping each file to the attachment name given in the UI test ("01-Today", ...).
 Images are saved as JPEG (App Store screenshots can't have an alpha channel) and named
 "<device>-<name>.jpg"; fastlane deliver works out the display size from the pixels.
+iMessage app screenshots ("iMessage" in the name) go in an "iMessage" subfolder, which
+scripts/upload_imessage_screenshots.py uploads to the iMessage app section.
 
 Mac window captures ("mac-..." names) are centered on a 2880x1800 background in
 Cana's colors, since the Mac App Store only accepts a few exact sizes. That needs
@@ -62,9 +64,15 @@ def main():
 
     count = 0
     for exported, human in attachments(manifest):
+        # XCTest can attach non-image files too (a spindump .txt when the app is slow
+        # to go idle); only screenshots belong in the upload.
+        if os.path.splitext(exported)[1].lower() not in (".png", ".jpg", ".jpeg", ".heic"):
+            continue
         # "01-Today_0_1A2B....png" -> "01-Today"
         name = re.split(r"_\d+_", os.path.splitext(human)[0])[0] or os.path.splitext(exported)[0]
-        target = os.path.join(out, f"{device}-{name}.jpg")
+        folder = os.path.join(out, "iMessage") if "imessage" in name.lower() else out
+        os.makedirs(folder, exist_ok=True)
+        target = os.path.join(folder, f"{device}-{name}.jpg")
         source = os.path.join(src, exported)
         if name.startswith("mac-"):
             frame_mac(source, target)

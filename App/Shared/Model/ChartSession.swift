@@ -55,16 +55,24 @@ final class ChartSession {
     var hasLoaded = false
 
     var myRecordName: String? {
-        didSet { UserDefaults.standard.set(myRecordName, forKey: Keys.recordName) }
+        didSet { Self.defaults.set(myRecordName, forKey: Keys.recordName) }
     }
     var iCloudAvailable = true
 
     var localRole: ChartRole? {
-        didSet { UserDefaults.standard.set(localRole?.rawValue, forKey: Keys.localRole) }
+        didSet { Self.defaults.set(localRole?.rawValue, forKey: Keys.localRole) }
     }
 
     var activeChartID: String? {
-        didSet { UserDefaults.standard.set(activeChartID, forKey: Keys.activeChart) }
+        didSet { Self.defaults.set(activeChartID, forKey: Keys.activeChart) }
+    }
+
+    /// Shared with the iMessage app through the app group, so both pick the same chart and role.
+    static let defaults = UserDefaults(suiteName: AppConfig.appGroupID) ?? .standard
+
+    /// A value saved by a build that kept these in the app's own defaults.
+    private static func stored(_ key: String) -> String? {
+        defaults.string(forKey: key) ?? UserDefaults.standard.string(forKey: key)
     }
 
     enum Keys {
@@ -75,10 +83,9 @@ final class ChartSession {
 
     init(persistence: PersistenceController = .shared) {
         self.persistence = persistence
-        let defaults = UserDefaults.standard
-        myRecordName = defaults.string(forKey: Keys.recordName)
-        localRole = defaults.string(forKey: Keys.localRole).flatMap(ChartRole.init(rawValue:))
-        activeChartID = defaults.string(forKey: Keys.activeChart)
+        myRecordName = Self.stored(Keys.recordName)
+        localRole = Self.stored(Keys.localRole).flatMap(ChartRole.init(rawValue:))
+        activeChartID = Self.stored(Keys.activeChart)
         observeChanges()
         reload()
         Task { await refreshIdentity() }
@@ -129,7 +136,7 @@ final class ChartSession {
     /// Apple Health is written only by the wife's account, on her iPhone.
     var canWriteHealth: Bool {
         guard role == .wife else { return false }
-        #if os(iOS)
+        #if os(iOS) && !CANA_MESSAGES
         return HealthSync.isSupportedDevice
         #else
         return false
@@ -184,7 +191,7 @@ final class ChartSession {
         rebuildChartData()
         hasLoaded = true
         WidgetSnapshot.publish(from: self)
-        #if os(iOS)
+        #if os(iOS) && !CANA_MESSAGES
         if canWriteHealth { HealthSync.shared.scheduleSync(from: self) }
         #endif
     }

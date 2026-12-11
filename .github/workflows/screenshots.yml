@@ -5,8 +5,10 @@ name: Screenshots
 #   • capture: runs the screenshot UI tests (demo data, no iCloud) on the newest
 #     iPhone Pro, iPhone Pro Max, 13-inch iPad Pro and Apple Watch simulators and on
 #     the Mac, attaches the images to the run, then uploads them to App Store Connect.
-#   • committed: uploads the files committed in fastlane/screenshots (iOS + Watch)
-#     and fastlane/screenshots-mac (Mac) as they are — for hand-edited screenshots.
+#     The iPhone and iPad runs also capture the iMessage app.
+#   • committed: uploads the files committed in fastlane/screenshots (iOS + Watch, with
+#     iMessage ones in en-US/iMessage) and fastlane/screenshots-mac (Mac) as they are —
+#     for hand-edited screenshots.
 #
 # Uploading replaces the current screenshots of that version in App Store Connect.
 # The TestFlight workflow calls this with mode capture. Run it on its own from the
@@ -197,6 +199,18 @@ jobs:
             echo "::warning::No iOS/Watch screenshots to upload"; exit 0
           fi
           bundle exec fastlane upload_screenshots platform:ios version:"$VERSION"
+
+      - name: Upload iMessage screenshots
+        if: steps.mode.outputs.upload == 'true' && inputs.platforms != 'macos'
+        run: |
+          # deliver doesn't know the iMessage sizes; this replaces the iMessage app sets itself.
+          if [ -z "$(find fastlane/screenshots -path '*/iMessage/*' -type f \( -name '*.jpg' -o -name '*.png' \) 2>/dev/null | head -1)" ]; then
+            echo "::warning::No iMessage screenshots to upload"; exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/asc-venv"
+          "$RUNNER_TEMP/asc-venv/bin/pip" install --quiet pyjwt cryptography requests pillow
+          BUNDLE_ID=$(grep -E '^\s+APP_BUNDLE_ID:' project.yml | head -1 | awk '{print $2}')
+          "$RUNNER_TEMP/asc-venv/bin/python" scripts/upload_imessage_screenshots.py "$BUNDLE_ID" "$VERSION"
 
       - name: Upload Mac screenshots
         if: steps.mode.outputs.upload == 'true' && inputs.platforms != 'ios'

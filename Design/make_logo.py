@@ -81,4 +81,14 @@ mac = f"""
     </g>
   </g>"""
 (OUT / "cana-icon-mac.svg").write_text(svg(mac))
+# iMessage app: 4:3, full bleed (Messages rounds the corners). The mark fills the height
+# and is centered.
+imessage = (
+    '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" viewBox="0 0 1024 768">'
+    '<defs><linearGradient id="bgi" x1="0" y1="0" x2="1" y2="1">'
+    '<stop offset="0" stop-color="#173564"/><stop offset="1" stop-color="#0B1A36"/>'
+    '</linearGradient></defs><rect width="1024" height="768" fill="url(#bgi)"/>'
+    f'<g transform="translate(128 0) scale(0.75)">{mark(*TEAL, *HEART_C, LEAF, None, "i")}</g>\n</svg>\n'
+)
+(OUT / "cana-imessage.svg").write_text(imessage)
 print("ok")

@@ -19,8 +19,13 @@ struct CanaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environment(session)
+            if let scene = ScreenshotMode.scene, scene.hasPrefix("messages") {
+                MessagesScreenshotView(expanded: scene == "messages-expanded")
+                    .environment(session)
+            } else {
+                RootView()
+                    .environment(session)
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

@@ -4,8 +4,15 @@ import Foundation
 /// App Store screenshot mode. The UI tests launch the app with `-screenshots`: the store
 /// is in memory (no iCloud), filled with three cycles of demo data, and onboarding is
 /// skipped. `-screenshotMethod symptoThermal` (any `ChartMethod` raw value) picks the method.
+/// `-screenshotScene messages-compact|messages-expanded` shows the iMessage app's views.
 enum ScreenshotMode {
     static let isActive = ProcessInfo.processInfo.arguments.contains("-screenshots")
+
+    static var scene: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-screenshotScene"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
 
     static var method: ChartMethod {
         let args = ProcessInfo.processInfo.arguments

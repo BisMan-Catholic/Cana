@@ -32,7 +32,7 @@ final class PersistenceController: @unchecked Sendable {
         // Schema setup mode works in a throwaway folder so it never touches real data.
         let base = SchemaSetup.isActive
             ? FileManager.default.temporaryDirectory.appendingPathComponent("schema-setup-\(UUID().uuidString)", isDirectory: true)
-            : NSPersistentContainer.defaultDirectoryURL()
+            : Self.storeDirectory()
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         let privateDescription = NSPersistentStoreDescription(url: base.appendingPathComponent("Cana-private.sqlite"))
         let sharedDescription = NSPersistentStoreDescription(url: base.appendingPathComponent("Cana-shared.sqlite"))
@@ -51,6 +51,9 @@ final class PersistenceController: @unchecked Sendable {
             }
         }
         container.persistentStoreDescriptions = [privateDescription, sharedDescription]
+        if !inMemory && !SchemaSetup.isActive {
+            Self.moveLegacyStores(to: [privateDescription, sharedDescription], coordinator: container.persistentStoreCoordinator)
+        }
 
         container.loadPersistentStores { description, error in
             if let error {
@@ -67,6 +70,38 @@ final class PersistenceController: @unchecked Sendable {
         container.viewContext.transactionAuthor = "app"
         try? container.viewContext.setQueryGenerationFrom(.current)
 
+    }
+
+    /// On iPhone and iPad the stores live in the app group, so the iMessage app opens the
+    /// same chart. Mac and Watch keep the default folder.
+    static func storeDirectory() -> URL {
+        #if os(iOS)
+        if let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppConfig.appGroupID) {
+            return group.appendingPathComponent("Library/Application Support/Cana", isDirectory: true)
+        }
+        #endif
+        return NSPersistentContainer.defaultDirectoryURL()
+    }
+
+    /// Builds from before the iMessage app kept the stores in the app's own folder. Moves
+    /// them (with their CloudKit sync state) into the app group once.
+    private static func moveLegacyStores(to descriptions: [NSPersistentStoreDescription], coordinator: NSPersistentStoreCoordinator) {
+        let legacyDirectory = NSPersistentContainer.defaultDirectoryURL()
+        let fileManager = FileManager.default
+        for description in descriptions {
+            guard let destination = description.url,
+                  destination.deletingLastPathComponent().standardizedFileURL != legacyDirectory.standardizedFileURL else { continue }
+            let legacy = legacyDirectory.appendingPathComponent(destination.lastPathComponent)
+            guard fileManager.fileExists(atPath: legacy.path), !fileManager.fileExists(atPath: destination.path) else { continue }
+            do {
+                try coordinator.replacePersistentStore(at: destination, destinationOptions: nil,
+                                                       withPersistentStoreFrom: legacy, sourceOptions: nil, type: .sqlite)
+                try coordinator.destroyPersistentStore(at: legacy, type: .sqlite, options: nil)
+                log.info("Moved \(destination.lastPathComponent, privacy: .public) into the app group")
+            } catch {
+                log.error("Couldn't move \(legacy.lastPathComponent, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            }
+        }
     }
 
     #if DEBUG
