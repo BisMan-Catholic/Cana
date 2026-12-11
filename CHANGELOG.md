@@ -4,6 +4,13 @@ All notable changes to Cana are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.0.2] - 2026-12-11
+
+The first TestFlight build. Version 0.0.1 didn't reach TestFlight.
+
+### Fixed
+- The iPhone, iPad, Apple Watch and Mac apps now build for TestFlight and the App Store
+
 ## [0.0.1] - 2026-12-11
 
 First TestFlight build.
@@ -27,4 +34,5 @@ First TestFlight build.
 - Home Screen and Lock Screen widgets, hidden while the device is locked
 - iMessage app: send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. Your spouse can tap the bubble to see that cycle in your shared chart
 
+[0.0.2]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.2
 [0.0.1]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.1

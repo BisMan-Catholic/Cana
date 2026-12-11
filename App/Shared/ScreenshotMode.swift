@@ -104,5 +104,9 @@ enum SchemaSetup {
     }
     #else
     static let isActive = false
+
+    /// Release builds never set up the schema; this keeps the app entry points compiling.
+    @MainActor
+    static func run() async -> Bool { false }
     #endif
 }
