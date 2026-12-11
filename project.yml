@@ -9,7 +9,7 @@ settings:
     APP_BUNDLE_ID: com.bismanautomations.cana
     APP_GROUP_ID: group.com.bismanautomations.cana
     ICLOUD_CONTAINER_ID: iCloud.com.bismanautomations.cana
-    MARKETING_VERSION: "0.0.1"
+    MARKETING_VERSION: "0.0.2"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
