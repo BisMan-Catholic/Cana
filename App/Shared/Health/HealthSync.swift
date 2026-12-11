@@ -226,7 +226,11 @@ final class HealthSync {
     static func scheduleBackgroundRefresh() {
         let request = BGAppRefreshTaskRequest(identifier: refreshTaskID)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 60 * 60)
-        try? BGTaskScheduler.shared.submit(request)
+        BGTaskScheduler.shared.submitTaskRequest(request) { error in
+            guard let error else { return }
+            Logger(subsystem: "com.bismanautomations.cana", category: "health")
+                .debug("Background refresh not scheduled: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: Ledger (local to this iPhone, never synced)
