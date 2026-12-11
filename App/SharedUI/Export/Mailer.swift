@@ -33,11 +33,10 @@ enum Mailer {
     }
 
     #if os(iOS)
-    @MainActor
     private final class Delegate: NSObject, MFMailComposeViewControllerDelegate {
         static let shared = Delegate()
-        func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
-            controller.dismiss(animated: true)
+        nonisolated func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+            MainActor.assumeIsolated { controller.dismiss(animated: true) }
         }
     }
 
