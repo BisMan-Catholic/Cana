@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0" lastSavedToolsVersion="23605" systemVersion="25A354" minimumToolsVersion="Automatic" sourceLanguage="Swift" usedWithCloudKit="YES" userDefinedModelVersionIdentifier="">
+    <entity name="CDChart" representedClassName="CDChart" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="husbandName" optional="YES" attributeType="String"/>
+        <attribute name="husbandRecordName" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="isSolo" optional="YES" attributeType="Boolean" defaultValueString="NO" usesScalarValueType="YES"/>
+        <attribute name="methodRaw" optional="YES" attributeType="String" defaultValueString="creighton"/>
+        <attribute name="optionsJSON" optional="YES" attributeType="String"/>
+        <attribute name="temperatureUnitRaw" optional="YES" attributeType="String" defaultValueString="fahrenheit"/>
+        <attribute name="wifeName" optional="YES" attributeType="String"/>
+        <attribute name="wifeRecordName" optional="YES" attributeType="String"/>
+        <relationship name="cycles" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CDCycle" inverseName="chart" inverseEntity="CDCycle"/>
+        <relationship name="days" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CDDay" inverseName="chart" inverseEntity="CDDay"/>
+        <relationship name="providers" optional="YES" toMany="YES" deletionRule="Cascade" destinationEntity="CDProvider" inverseName="chart" inverseEntity="CDProvider"/>
+    </entity>
+    <entity name="CDCycle" representedClassName="CDCycle" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="notes" optional="YES" attributeType="String"/>
+        <attribute name="startDateRaw" optional="YES" attributeType="String"/>
+        <relationship name="chart" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDChart" inverseName="cycles" inverseEntity="CDChart"/>
+    </entity>
+    <entity name="CDDay" representedClassName="CDDay" syncable="YES" codeGenerationType="class">
+        <attribute name="dateRaw" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="payload" optional="YES" attributeType="String"/>
+        <attribute name="revision" optional="YES" attributeType="Integer 64" defaultValueString="0" usesScalarValueType="YES"/>
+        <attribute name="updatedAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="updatedByRole" optional="YES" attributeType="String"/>
+        <relationship name="chart" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDChart" inverseName="days" inverseEntity="CDChart"/>
+    </entity>
+    <entity name="CDProvider" representedClassName="CDProvider" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="email" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="kindRaw" optional="YES" attributeType="String"/>
+        <attribute name="name" optional="YES" attributeType="String"/>
+        <attribute name="practice" optional="YES" attributeType="String"/>
+        <relationship name="chart" optional="YES" maxCount="1" deletionRule="Nullify" destinationEntity="CDChart" inverseName="providers" inverseEntity="CDChart"/>
+    </entity>
+    <entity name="CDCycleSnapshot" representedClassName="CDCycleSnapshot" syncable="YES" codeGenerationType="class">
+        <attribute name="createdAt" optional="YES" attributeType="Date" usesScalarValueType="NO"/>
+        <attribute name="csv" optional="YES" attributeType="String"/>
+        <attribute name="endDateRaw" optional="YES" attributeType="String"/>
+        <attribute name="id" optional="YES" attributeType="UUID" usesScalarValueType="NO"/>
+        <attribute name="methodRaw" optional="YES" attributeType="String"/>
+        <attribute name="note" optional="YES" attributeType="String"/>
+        <attribute name="optionsJSON" optional="YES" attributeType="String"/>
+        <attribute name="pdfData" optional="YES" attributeType="Binary" allowsExternalBinaryDataStorage="YES"/>
+        <attribute name="providerEmail" optional="YES" attributeType="String"/>
+        <attribute name="providerName" optional="YES" attributeType="String"/>
+        <attribute name="sharedByName" optional="YES" attributeType="String"/>
+        <attribute name="startDateRaw" optional="YES" attributeType="String"/>
+        <attribute name="temperatureUnitRaw" optional="YES" attributeType="String"/>
+        <attribute name="title" optional="YES" attributeType="String"/>
+    </entity>
+</model>

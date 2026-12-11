@@ -22,6 +22,10 @@ jobs:
   apps:
     name: Build apps (Xcode)
     runs-on: macos-26
+    env:
+      # Hosted runners don't have Xcode 27 yet. Until they do, compile against
+      # the newest installed SDK with the deployment targets lowered for CI only.
+      LOWER_TARGETS: IPHONEOS_DEPLOYMENT_TARGET=26.0 MACOSX_DEPLOYMENT_TARGET=26.0 WATCHOS_DEPLOYMENT_TARGET=26.0
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +52,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Cana.xcodeproj -scheme Cana \
             -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tee ios.log | grep -E "error:|warning: unre|BUILD" || true
+            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee ios.log | grep -E "error:|warning: unre|BUILD" || true
           grep -q "BUILD SUCCEEDED" ios.log
 
       - name: Build macOS
@@ -57,7 +61,7 @@ jobs:
           set -o pipefail
           xcodebuild -project Cana.xcodeproj -scheme CanaMac \
             -destination 'generic/platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO build | tee mac.log | grep -E "error:|BUILD" || true
+            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee mac.log | grep -E "error:|BUILD" || true
           grep -q "BUILD SUCCEEDED" mac.log
 
       - name: Build watchOS
@@ -66,5 +70,5 @@ jobs:
           set -o pipefail
           xcodebuild -project Cana.xcodeproj -scheme CanaWatch \
             -destination 'generic/platform=watchOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO build | tee watch.log | grep -E "error:|BUILD" || true
+            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee watch.log | grep -E "error:|BUILD" || true
           grep -q "BUILD SUCCEEDED" watch.log

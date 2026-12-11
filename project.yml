@@ -150,6 +150,7 @@ targets:
     sources:
       - path: App/Widgets
       - path: App/Shared/Widget/WidgetSnapshot.swift
+      - path: App/Shared/Theme/Theme.swift
       - path: App/Resources/Assets.xcassets
     dependencies:
       - package: CanaKit
