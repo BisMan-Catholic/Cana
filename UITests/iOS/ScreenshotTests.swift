@@ -1,8 +1,17 @@
 import XCTest
 
 /// iPhone and iPad App Store screenshots. Run by the TestFlight workflow on the newest
-/// iPhone Pro, iPhone Pro Max and 13-inch iPad Pro simulators.
+/// iPhone Pro Max and 13-inch iPad Pro simulators.
 final class ScreenshotTests: ScreenshotTestCase {
+    /// Runs first (tests run in name order). The first launch on a fresh simulator can
+    /// keep the app too busy to answer UI queries, so launch once without querying.
+    @MainActor
+    func test0WarmUp() {
+        let app = launch()
+        sleep(20)
+        app.terminate()
+    }
+
     @MainActor
     func testAppScreenshots() {
         let app = launch()
