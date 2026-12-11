@@ -1,0 +1,72 @@
+name: Screenshots
+
+# iPhone, iPad, Apple Watch, iMessage and Mac screenshots from the UI tests in
+# UITests/, in screenshot mode (App/Shared/ScreenshotMode.swift). See
+# docs/RELEASING.md.
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ""
+      only:
+        type: string
+        default: ""
+      # Declared so a call from TestFlight captures, even though its event is a push.
+      mode:
+        type: string
+        default: capture
+      upload:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App Store version to update (blank = MARKETING_VERSION in project.yml)
+        required: false
+      only:
+        description: Which platforms
+        type: choice
+        default: all
+        options: [all, iOS, macOS]
+      mode:
+        description: Capture new screenshots, or upload the committed ones
+        type: choice
+        default: capture
+        options: [capture, committed]
+      upload:
+        description: Upload to App Store Connect (untick to only capture)
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ["fastlane/screenshots/**", "fastlane/screenshots-mac/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    uses: BisMan-Catholic/.github/.github/workflows/app-screenshots.yml@main
+    with:
+      version: ${{ inputs.version }}
+      only: ${{ inputs.only }}
+      mode: ${{ inputs.mode || (github.event_name == 'push' && 'committed') || 'capture' }}
+      upload: ${{ inputs.upload != false }}
+      ios-tests: CanaUITests
+      devices: "medium large ipad"
+      watch-scheme: CanaWatch
+      mac-scheme: CanaMac
+      mac-build-settings: CODE_SIGN_ENTITLEMENTS=App/macOS/CanaMac-Screenshots.entitlements
+      mac-background: "#173564 #0B1A36"
+      # fastlane deliver doesn't know the iMessage sizes, so this replaces the
+      # iMessage app's screenshot sets itself, after deliver's upload.
+      after-upload: |
+        if [ -z "$(find fastlane/screenshots -path '*/iMessage/*' -type f \( -name '*.jpg' -o -name '*.png' \) 2>/dev/null | head -1)" ]; then
+          echo "::warning::No iMessage screenshots to upload"; exit 0
+        fi
+        python3 -m venv "$RUNNER_TEMP/asc-venv"
+        "$RUNNER_TEMP/asc-venv/bin/pip" install --quiet pyjwt cryptography requests pillow
+        BUNDLE_ID=$(grep -E '^\s+APP_BUNDLE_ID:' project.yml | head -1 | awk '{print $2}')
+        "$RUNNER_TEMP/asc-venv/bin/python" scripts/upload_imessage_screenshots.py "$BUNDLE_ID" "$VERSION"
+    secrets: inherit

@@ -1,0 +1,9 @@
+// Shared build settings for every Cana target.
+//
+// Put your Apple Developer Team ID in Configs/Local.xcconfig (not committed):
+//
+//     DEVELOPMENT_TEAM = ABCDE12345
+//
+CODE_SIGN_STYLE = Automatic
+
+#include? "Local.xcconfig"

@@ -1,0 +1,39 @@
+name: TestFlight
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketing version (blank = the one in project.yml)
+        required: false
+      platforms:
+        description: Which apps to upload
+        type: choice
+        default: all
+        options: [all, iOS, macOS]
+
+permissions:
+  contents: read
+
+jobs:
+  testflight:
+    uses: BisMan-Catholic/.github/.github/workflows/app-testflight.yml@main
+    with:
+      version: ${{ inputs.version }}
+      # The iPhone/iPad app (with the Watch app and widgets inside) and the Mac app.
+      targets: |
+        Cana iOS
+        CanaMac macOS
+      only: ${{ inputs.platforms }}
+      embedded-watch-app: true
+    secrets: inherit
+
+  screenshots:
+    needs: testflight
+    uses: ./.github/workflows/screenshots.yml
+    with:
+      version: ${{ needs.testflight.outputs.version }}
+      only: ${{ inputs.platforms }}
+    secrets: inherit
