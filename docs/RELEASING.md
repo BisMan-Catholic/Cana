@@ -79,8 +79,8 @@ Repeat this whenever the Core Data model changes.
 ## Shipping a version
 
 1. Update `MARKETING_VERSION` in `project.yml` and add a section to `CHANGELOG.md`.
-2. Create a GitHub release tagged `vX.Y.Z`, with the CHANGELOG section as its notes. You can save it as a draft first.
-3. **Publish the release.** The **TestFlight** workflow then:
+2. Merge to `main`. The **Draft Release** workflow creates (or refreshes) a draft release tagged `vX.Y.Z` whose notes are only that version's CHANGELOG section plus a Full Changelog link. It reruns whenever `CHANGELOG.md` or `project.yml` changes on `main`, and you can run it by hand from the Actions tab.
+3. **Review the draft and publish it.** Publishing pushes the tag, and the **TestFlight** workflow then:
    - archives and uploads the iOS app (with the Watch app and widgets) and the Mac app. The build number is the run number.
    - calls the **Screenshots** workflow, which captures and uploads the App Store screenshots.
 4. Test the builds in TestFlight, including sharing between two Apple Accounts and Apple Health on the wife's iPhone.
