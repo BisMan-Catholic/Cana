@@ -84,7 +84,7 @@ xcrun devicectl device process launch \
   --device "$DEVICE_UDID" \
   --console \
   --terminate-existing \
-  "$BUNDLE_ID" -initializeCloudKitSchema 2>&1 | tee "$LOG" | grep --line-buffered "CANA" || true
+  -- "$BUNDLE_ID" -initializeCloudKitSchema 2>&1 | tee "$LOG" | grep --line-buffered "CANA" || true
 
 if grep -q "CANA_SCHEMA_OK" "$LOG"; then
   echo
