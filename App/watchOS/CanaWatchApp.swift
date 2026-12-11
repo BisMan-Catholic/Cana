@@ -8,6 +8,15 @@ struct CanaWatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var session = ChartSession.shared
 
+    init() {
+        if ScreenshotMode.isActive {
+            MainActor.assumeIsolated { ScreenshotMode.seed(ChartSession.shared) }
+        }
+        if SchemaSetup.isActive {
+            Task { @MainActor in exit(await SchemaSetup.run() ? 0 : 1) }
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             WatchRootView()

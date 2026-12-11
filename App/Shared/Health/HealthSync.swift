@@ -15,10 +15,11 @@ import os
 ///   next time her iPhone syncs (in the background, or when Cana opens).
 /// - Every sample carries a sync identifier, so editing a day replaces its
 ///   samples instead of adding more.
+/// - Cana never reads from Health, so nothing from HealthKit reaches iCloud.
 @MainActor
 final class HealthSync {
     static let shared = HealthSync()
-    static let refreshTaskID = "com.bismanautomations.cana.healthsync"
+    static let refreshTaskID = "\(AppConfig.bundleID).healthsync"
     static let enabledKey = "cana.health.enabled"
 
     static var isSupportedDevice: Bool {
@@ -58,10 +59,10 @@ final class HealthSync {
     }
 
     static var writeTypes: Set<HKSampleType> { Set(Kind.allCases.map(\.sampleType)) }
-    static var readTypes: Set<HKObjectType> { [HKQuantityType(.basalBodyTemperature)] }
-
+    /// Write-only on purpose: App Store guideline 5.1.3(ii) doesn't allow data read
+    /// from HealthKit to be stored in iCloud, and the chart syncs through iCloud.
     func requestAuthorization() async throws {
-        try await store.requestAuthorization(toShare: Self.writeTypes, read: Self.readTypes)
+        try await store.requestAuthorization(toShare: Self.writeTypes, read: [])
     }
 
     // MARK: Sync
@@ -218,25 +219,6 @@ final class HealthSync {
                 continuation.resume()
             }
         }
-    }
-
-    // MARK: Reading
-
-    /// The latest basal temperature another app or thermometer saved for this day.
-    func basalTemperature(on date: LocalDate) async -> (celsius: Double, minutes: Int)? {
-        let calendar = Calendar.current
-        let start = date.date(in: calendar)
-        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return nil }
-        let descriptor = HKSampleQueryDescriptor(
-            predicates: [.quantitySample(type: HKQuantityType(.basalBodyTemperature),
-                                         predicate: HKQuery.predicateForSamples(withStart: start, end: end))],
-            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)],
-            limit: 10)
-        guard let results = try? await descriptor.result(for: store) else { return nil }
-        let mine = Bundle.main.bundleIdentifier
-        guard let sample = results.first(where: { $0.sourceRevision.source.bundleIdentifier != mine }) else { return nil }
-        let parts = calendar.dateComponents([.hour, .minute], from: sample.startDate)
-        return (sample.quantity.doubleValue(for: .degreeCelsius()), (parts.hour ?? 6) * 60 + (parts.minute ?? 0))
     }
 
     // MARK: Background

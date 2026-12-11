@@ -1,0 +1,207 @@
+name: Screenshots
+
+# App Store screenshots for iPhone, iPad, Apple Watch and Mac.
+#
+#   • capture: runs the screenshot UI tests (demo data, no iCloud) on the newest
+#     iPhone Pro, iPhone Pro Max, 13-inch iPad Pro and Apple Watch simulators and on
+#     the Mac, attaches the images to the run, then uploads them to App Store Connect.
+#   • committed: uploads the files committed in fastlane/screenshots (iOS + Watch)
+#     and fastlane/screenshots-mac (Mac) as they are — for hand-edited screenshots.
+#
+# Uploading replaces the current screenshots of that version in App Store Connect.
+# The TestFlight workflow calls this with mode capture. Run it on its own from the
+# Actions tab, or push changes to the committed screenshots on main.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App Store version to update (blank = MARKETING_VERSION in project.yml)
+        required: false
+      platforms:
+        description: Which platforms
+        type: choice
+        default: both
+        options: [both, ios, macos]
+      mode:
+        description: Capture new screenshots, or upload the committed ones
+        type: choice
+        default: capture
+        options: [capture, committed]
+      upload:
+        description: Upload to App Store Connect (untick to only capture)
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: false
+      platforms:
+        type: string
+        default: both
+      mode:
+        type: string
+        default: capture
+      upload:
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ['fastlane/screenshots/**', 'fastlane/screenshots-mac/**']
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  screenshots:
+    name: Screenshots (${{ inputs.mode || 'committed' }})
+    runs-on: xcode-27
+    timeout-minutes: 120
+    continue-on-error: true
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Work out version
+        id: mode
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(grep -E '^\s+MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"(.*)".*/\1/')
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "upload=${{ inputs.upload != false }}" >> "$GITHUB_OUTPUT"
+          echo "Screenshots for $VERSION (${{ inputs.mode }}, ${{ inputs.platforms }})"
+
+      - name: Generate project
+        if: inputs.mode == 'capture'
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
+
+      - name: Python tools
+        if: inputs.mode == 'capture'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+          echo "PY=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+
+      - name: Pick simulators
+        if: inputs.mode == 'capture'
+        id: sims
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, re, subprocess
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "-j"]))
+          def runtimes(prefix):
+              keys = sorted((k for k in data["devices"] if prefix in k), key=lambda k: [int(x) for x in re.findall(r"\d+", k)])
+              return [d for k in reversed(keys) for d in data["devices"][k]]
+          def pick(devices, pattern):
+              found = sorted((d for d in devices if re.fullmatch(pattern, d["name"])),
+                             key=lambda d: [int(x) for x in re.findall(r"\d+", d["name"])], reverse=True)
+              return found[0]["udid"] if found else ""
+          ios, watch = runtimes("iOS"), runtimes("watchOS")
+          print("medium=" + pick(ios, r"iPhone \d+ Pro"))                 # 6.3" display
+          print("large=" + pick(ios, r"iPhone \d+ Pro Max"))              # 6.9" display (required)
+          print("ipad=" + pick(ios, r"iPad Pro 13-inch.*"))                # 13" display (required)
+          print("watch=" + (pick(watch, r"Apple Watch Ultra.*") or pick(watch, r"Apple Watch Series \d+ \(46mm\)")))
+          PY
+          cat "$GITHUB_OUTPUT"
+
+      - name: iPhone & iPad screenshots
+        if: inputs.mode == 'capture' && inputs.platforms != 'macos'
+        timeout-minutes: 50
+        run: |
+          set -o pipefail
+          rm -rf fastlane/screenshots/en-US && mkdir -p fastlane/screenshots/en-US
+          xcodebuild build-for-testing -project Cana.xcodeproj -scheme Cana \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+            CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions || exit 1
+          for pair in "medium:${{ steps.sims.outputs.medium }}" "large:${{ steps.sims.outputs.large }}" "ipad:${{ steps.sims.outputs.ipad }}"; do
+            LABEL="${pair%%:*}"; UDID="${pair#*:}"
+            [ -z "$UDID" ] && { echo "::warning::No simulator for $LABEL"; continue; }
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl status_bar "$UDID" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+              --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+            xcrun simctl ui "$UDID" appearance light
+            xcodebuild test-without-building -project Cana.xcodeproj -scheme Cana \
+              -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
+              -resultBundlePath "$RUNNER_TEMP/$LABEL.xcresult" -only-testing:CanaUITests \
+              | xcbeautify --renderer github-actions || echo "::warning::Some screenshot tests failed on $LABEL"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$LABEL.xcresult" --output-path "$RUNNER_TEMP/$LABEL-att"
+            "$PY" scripts/collect_screenshots.py "$RUNNER_TEMP/$LABEL-att" "$LABEL" fastlane/screenshots/en-US
+            xcrun simctl shutdown "$UDID" || true
+          done
+
+      - name: Apple Watch screenshots
+        if: inputs.mode == 'capture' && inputs.platforms != 'macos'
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          UDID="${{ steps.sims.outputs.watch }}"
+          [ -z "$UDID" ] && { echo "::warning::No Apple Watch simulator"; exit 0; }
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild test -project Cana.xcodeproj -scheme CanaWatch \
+            -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-watch" \
+            -resultBundlePath "$RUNNER_TEMP/watch.xcresult" CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions || echo "::warning::Watch screenshot tests failed"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/watch.xcresult" --output-path "$RUNNER_TEMP/watch-att"
+          "$PY" scripts/collect_screenshots.py "$RUNNER_TEMP/watch-att" watch fastlane/screenshots/en-US
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: Mac screenshots
+        if: inputs.mode == 'capture' && inputs.platforms != 'ios'
+        timeout-minutes: 30
+        # Needs UI automation allowed on the runner Mac (see docs/RELEASING.md).
+        run: |
+          set -o pipefail
+          rm -rf fastlane/screenshots-mac/en-US && mkdir -p fastlane/screenshots-mac/en-US
+          xcodebuild test -project Cana.xcodeproj -scheme CanaMac \
+            -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd-mac" \
+            -resultBundlePath "$RUNNER_TEMP/mac.xcresult" \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS=App/macOS/CanaMac-Screenshots.entitlements \
+            | xcbeautify --renderer github-actions || echo "::warning::Mac screenshot tests failed"
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/mac.xcresult" --output-path "$RUNNER_TEMP/mac-att"
+          "$PY" scripts/collect_screenshots.py "$RUNNER_TEMP/mac-att" mac fastlane/screenshots-mac/en-US
+
+      - name: List screenshots
+        if: always()
+        run: find fastlane/screenshots fastlane/screenshots-mac -type f 2>/dev/null | sort
+
+      - name: Save screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots-${{ env.VERSION }}
+          path: |
+            fastlane/screenshots
+            fastlane/screenshots-mac
+          if-no-files-found: warn
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
+      - name: Upload iOS + Watch screenshots
+        if: steps.mode.outputs.upload == 'true' && inputs.platforms != 'macos'
+        run: |
+          # An empty folder would make deliver delete the screenshots already uploaded.
+          if [ -z "$(find fastlane/screenshots -type f \( -name '*.jpg' -o -name '*.png' \) 2>/dev/null | head -1)" ]; then
+            echo "::warning::No iOS/Watch screenshots to upload"; exit 0
+          fi
+          bundle exec fastlane upload_screenshots platform:ios version:"$VERSION"
+
+      - name: Upload Mac screenshots
+        if: steps.mode.outputs.upload == 'true' && inputs.platforms != 'ios'
+        run: |
+          if [ -z "$(find fastlane/screenshots-mac -type f \( -name '*.jpg' -o -name '*.png' \) 2>/dev/null | head -1)" ]; then
+            echo "::warning::No Mac screenshots to upload"; exit 0
+          fi
+          bundle exec fastlane upload_screenshots platform:osx version:"$VERSION"

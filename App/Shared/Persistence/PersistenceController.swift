@@ -10,10 +10,11 @@ import os
 /// - **shared** — charts and cycle snapshots other accounts have shared with
 ///   this one (the spouse's chart; a provider's view of a cycle).
 final class PersistenceController: @unchecked Sendable {
-    static let shared = PersistenceController()
+    /// In screenshot mode the store is in memory, so CI simulators never touch iCloud.
+    static let shared = PersistenceController(inMemory: ScreenshotMode.isActive)
     static let preview = PersistenceController(inMemory: true)
 
-    static let containerIdentifier = "iCloud.com.bismanautomations.cana"
+    static var containerIdentifier: String { AppConfig.cloudContainerID }
     static let log = Logger(subsystem: "com.bismanautomations.cana", category: "persistence")
 
     let container: NSPersistentCloudKitContainer
@@ -28,7 +29,11 @@ final class PersistenceController: @unchecked Sendable {
         isInMemory = inMemory
         container = NSPersistentCloudKitContainer(name: "Cana")
 
-        let base = NSPersistentContainer.defaultDirectoryURL()
+        // Schema setup mode works in a throwaway folder so it never touches real data.
+        let base = SchemaSetup.isActive
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("schema-setup-\(UUID().uuidString)", isDirectory: true)
+            : NSPersistentContainer.defaultDirectoryURL()
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         let privateDescription = NSPersistentStoreDescription(url: base.appendingPathComponent("Cana-private.sqlite"))
         let sharedDescription = NSPersistentStoreDescription(url: base.appendingPathComponent("Cana-shared.sqlite"))
 
@@ -62,16 +67,43 @@ final class PersistenceController: @unchecked Sendable {
         container.viewContext.transactionAuthor = "app"
         try? container.viewContext.setQueryGenerationFrom(.current)
 
-        #if DEBUG
-        // Run once with a development container after changing the model:
-        // CANA_INIT_CLOUDKIT_SCHEMA=1 pushes the schema to CloudKit.
-        if !inMemory, ProcessInfo.processInfo.environment["CANA_INIT_CLOUDKIT_SCHEMA"] == "1" {
-            do { try container.initializeCloudKitSchema(options: []) } catch {
-                Self.log.error("Schema init failed: \(error.localizedDescription, privacy: .public)")
+    }
+
+    #if DEBUG
+    /// Pushes every record type to the CloudKit Development environment, including the
+    /// system `cloudkit.share` type, which only appears once a share has been saved.
+    /// Run after changing the model (or use scripts/setup-cloudkit-schema.sh), then
+    /// deploy the schema to Production in the CloudKit Console before shipping.
+    @MainActor
+    func initializeCloudKitSchema() async throws {
+        try container.initializeCloudKitSchema(options: [])
+
+        guard let privateStore else { throw CocoaError(.persistentStoreOpen) }
+        let context = container.viewContext
+        let temporary = CDChart(context: context)
+        context.assign(temporary, to: privateStore)
+        temporary.id = UUID()
+        temporary.createdAt = .now
+        temporary.wifeName = "Schema setup (temporary)"
+        try context.save()
+
+        // CloudKit may still be setting up the zone; retry the share for up to a minute.
+        var lastError: Error?
+        for _ in 0..<12 {
+            do {
+                let (_, share, _) = try await container.share([temporary], to: nil)
+                _ = try await container.purgeObjectsAndRecordsInZone(with: share.recordID.zoneID, in: privateStore)
+                return
+            } catch {
+                lastError = error
+                try? await Task.sleep(for: .seconds(5))
             }
         }
-        #endif
+        context.delete(temporary)
+        try? context.save()
+        throw lastError ?? CocoaError(.persistentStoreOpen)
     }
+    #endif
 
     func save() {
         let context = container.viewContext

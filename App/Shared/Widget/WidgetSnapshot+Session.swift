@@ -4,7 +4,7 @@ import Foundation
 extension WidgetSnapshot {
     @MainActor
     static func publish(from session: ChartSession) {
-        guard session.chart != nil, session.role != .provider else { return }
+        guard session.chart != nil, session.role != .provider, !ScreenshotMode.isActive else { return }
         let day = session.todayInterpretation
         let snapshot = WidgetSnapshot(
             cycleDay: session.currentCycle?.interpretation.cycleDay(of: session.today),

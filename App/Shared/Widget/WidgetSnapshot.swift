@@ -14,7 +14,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var dateRaw: String
     var updated: Date
 
-    static let appGroup = "group.com.bismanautomations.cana"
+    static var appGroup: String { AppConfig.appGroupID }
     static let key = "widgetSnapshot"
 
     static func load() -> WidgetSnapshot? {

@@ -22,7 +22,7 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **iCloud sync** across all of a couple's devices.
 - **Couple sharing.** The wife and husband each use their own iCloud account and share one chart read-write. Husbands are encouraged to chart from their wife's observations, and get their own daily reminder to ask her.
 - **Roles tied to iCloud accounts.** The chart records which iCloud account is the wife's and which is the husband's.
-- **Apple Health, wife's iPhone only.** Period, cervical mucus, basal temperature, ovulation and progesterone tests and intercourse are written to Health only from the wife's iPhone, including days her husband charted. The husband's devices never write, so his Health app never records a cycle. Every sample carries a sync identifier, so editing a day replaces it rather than duplicating it. Cana can also read a temperature a thermometer app saved to Health.
+- **Apple Health, wife's iPhone only.** Period, cervical mucus, basal temperature, ovulation and progesterone tests and intercourse are written to Health only from the wife's iPhone, including days her husband charted. The husband's devices never write, so his Health app never records a cycle. Every sample carries a sync identifier, so editing a day replaces it rather than duplicating it. Cana never reads from Health: App Store rules don't allow HealthKit data to be stored in iCloud.
 - **Providers.** Save each provider's name and email. Sending a cycle builds a PDF of the chart and opens an email to them with the PDF and CSV attached. Providers who use Cana can also get a read-only iCloud copy of just that cycle.
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Other apps' PDFs are read best-effort, with a preview before importing.
 - **Apple Watch:** today's status and quick logging. **Widgets:** cycle day and stamp on the Home Screen and Lock Screen, hidden when the device is locked.
@@ -36,6 +36,8 @@ App/
   iOS/ macOS/ watchOS/ Widgets/   app entry points
   Resources/    asset catalog (icons, logo), privacy manifest
 Packages/CanaKit/   method rules, notation, CSV — plain Swift with unit tests
+UITests/            App Store screenshot tests (iPhone, iPad, Watch, Mac)
+fastlane/           TestFlight → App Store submission and screenshot upload
 Design/             logo source (SVG) — scripts/render-icons.sh renders the icons
 project.yml         XcodeGen project spec
 ```
@@ -60,7 +62,11 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 
 1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp` and the `.widgets` extension.
 2. Create the iCloud container `iCloud.<bundle id>` and the app group `group.<bundle id>`, and enable iCloud (CloudKit), Push Notifications, HealthKit and App Groups on the App IDs.
-3. Run once in Debug with the environment variable `CANA_INIT_CLOUDKIT_SCHEMA=1` to create the CloudKit schema in the development environment. Then deploy the schema to production in the CloudKit Console before release.
+3. Create the CloudKit schema with `scripts/setup-cloudkit-schema.sh`, then deploy it to Production. See [docs/RELEASING.md](docs/RELEASING.md).
+
+## Releasing
+
+Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds to TestFlight and refreshes the App Store screenshots. The **App Store Release** workflow submits a build for review. Setup and steps are in [docs/RELEASING.md](docs/RELEASING.md). The privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 ### Tests
 
@@ -68,7 +74,7 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 swift test --package-path Packages/CanaKit
 ```
 
-CI runs the rules tests on Linux and macOS and builds all three apps.
+CI runs the rules tests on Linux and macOS, and builds all three apps and their screenshot UI tests.
 
 ## Data model
 

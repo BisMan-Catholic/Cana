@@ -174,7 +174,7 @@ struct OnboardingView: View {
                 .font(.system(size: 64))
                 .foregroundStyle(.pink)
             Text("Apple Health").font(.title.bold())
-            Text("Cana can save your period, cervical mucus, temperatures and test results to Apple Health, and read temperatures your thermometer saves there. This only happens on your iPhone.")
+            Text("Cana can save your period, cervical mucus, temperatures and test results to Apple Health. This only happens on your iPhone.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Spacer()

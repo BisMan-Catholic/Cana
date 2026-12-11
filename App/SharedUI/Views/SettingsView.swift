@@ -22,6 +22,9 @@ struct SettingsView: View {
             healthSection
             remindersSection
             dataSection
+            #if DEBUG
+            developerSection
+            #endif
             Section {
                 NavigationLink("About the methods") { LearnView() }
             } footer: {
@@ -160,6 +163,31 @@ struct SettingsView: View {
         .onChange(of: remindersOn) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
         .onChange(of: reminderMinutes) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
     }
+
+    #if DEBUG
+    @State private var schemaStatus: String?
+
+    private var developerSection: some View {
+        Section {
+            Button("Initialize CloudKit Schema") {
+                schemaStatus = "Working…"
+                Task {
+                    do {
+                        try await session.persistence.initializeCloudKitSchema()
+                        schemaStatus = "Done. Deploy the schema to Production in the CloudKit Console."
+                    } catch {
+                        schemaStatus = "Failed: \(error.localizedDescription)"
+                    }
+                }
+            }
+            if let schemaStatus { Text(schemaStatus).font(.footnote) }
+        } header: {
+            Text("Developer")
+        } footer: {
+            Text("Debug builds only. Creates every record type in the Development environment, including the share type, using a temporary chart.")
+        }
+    }
+    #endif
 
     private var dataSection: some View {
         Section {

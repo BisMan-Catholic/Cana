@@ -211,20 +211,6 @@ struct LogDayView: View {
             }
             DatePicker("Taken at", selection: $temperatureTime, displayedComponents: .hourAndMinute)
             Toggle("Leave out (illness, late, poor sleep)", isOn: $draft.temperatureExcluded)
-            #if os(iOS)
-            if session.canWriteHealth {
-                Button {
-                    Task {
-                        if let reading = await HealthSync.shared.basalTemperature(on: draft.date) {
-                            temperatureText = unit.format(celsius: reading.celsius)
-                            temperatureTime = Calendar.current.date(byAdding: .minute, value: reading.minutes, to: draft.date.date()) ?? temperatureTime
-                        }
-                    }
-                } label: {
-                    Label("Use reading from Apple Health", systemImage: "heart.text.square")
-                }
-            }
-            #endif
         } header: {
             Text("Waking temperature")
         } footer: {

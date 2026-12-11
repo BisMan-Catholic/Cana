@@ -1,5 +1,7 @@
 name: CI
 
+# Runs the rules tests, and compiles every app and the screenshot UI tests on every
+# push and pull request. No signing, no secrets.
 on:
   push:
     branches: [main]
@@ -16,59 +18,43 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: swift test --package-path Packages/CanaKit
 
-  apps:
-    name: Build apps (Xcode)
-    runs-on: macos-26
-    env:
-      # Hosted runners don't have Xcode 27 yet. Until they do, compile against
-      # the newest installed SDK with the deployment targets lowered for CI only.
-      LOWER_TARGETS: IPHONEOS_DEPLOYMENT_TARGET=26.0 MACOSX_DEPLOYMENT_TARGET=26.0 WATCHOS_DEPLOYMENT_TARGET=26.0
+  build:
+    name: Build (${{ matrix.scheme }})
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: Cana
+            destination: generic/platform=iOS Simulator
+          - scheme: CanaMac
+            destination: generic/platform=macOS
+          - scheme: CanaWatch
+            destination: generic/platform=watchOS Simulator
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
-          echo "Using $XCODE"
-          sudo xcode-select -s "$XCODE"
-          xcodebuild -version
-          xcodebuild -showsdks
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - uses: actions/checkout@v5
 
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          command -v xcodegen >/dev/null || brew install xcodegen
+          xcodegen generate
 
       - name: CanaKit tests (macOS)
+        if: matrix.scheme == 'Cana'
         run: swift test --package-path Packages/CanaKit
 
-      - name: Build iOS
+      - name: Build app and UI tests
         run: |
           set -o pipefail
-          xcodebuild -project Cana.xcodeproj -scheme Cana \
-            -destination 'generic/platform=iOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee ios.log | grep -E "error:|warning: unre|BUILD" || true
-          grep -q "BUILD SUCCEEDED" ios.log
-
-      - name: Build macOS
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild -project Cana.xcodeproj -scheme CanaMac \
-            -destination 'generic/platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee mac.log | grep -E "error:|BUILD" || true
-          grep -q "BUILD SUCCEEDED" mac.log
-
-      - name: Build watchOS
-        if: always()
-        run: |
-          set -o pipefail
-          xcodebuild -project Cana.xcodeproj -scheme CanaWatch \
-            -destination 'generic/platform=watchOS Simulator' \
-            CODE_SIGNING_ALLOWED=NO $LOWER_TARGETS build | tee watch.log | grep -E "error:|BUILD" || true
-          grep -q "BUILD SUCCEEDED" watch.log
+          xcodebuild build-for-testing \
+            -project Cana.xcodeproj \
+            -scheme ${{ matrix.scheme }} \
+            -configuration Debug \
+            -destination '${{ matrix.destination }}' \
+            -derivedDataPath "$RUNNER_TEMP/dd-${{ matrix.scheme }}" \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions || exit 1

@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to Cana are documented here.
+
+## [1.0.0] - Unreleased
+
+First release.
+
+### Added
+- Charting for six natural family planning methods, each in its own notation:
+  - **Creighton Model:** standardized codes like `10KL x3`, plus stamps
+  - **Billings Ovulation Method:** sensations and the Basic Infertile Pattern
+  - **Couple to Couple League:** sympto-thermal rules
+  - **Sympto-Thermal:** Sensiplan-style double-check
+  - **Marquette Method:** monitor, with optional mucus
+  - **Boston Cross Check**
+- Peak day, count of three, temperature shift and fertile-phase suggestions from each method's published rules, with a manual Peak override
+- Temperature chart with coverline. Optional signs: LH and PdG strips, hormone levels (Mira, Inito, Proov), cervix
+- iCloud sync across iPhone, iPad, Mac and Apple Watch
+- Couple sharing: wife and husband each use their own iCloud account, and roles are tied to the account. The husband is encouraged to chart, with his own daily reminder
+- Apple Health: the wife's iPhone saves period, cervical mucus, basal temperature, ovulation and progesterone tests and intercourse. Nothing is written from the husband's devices
+- Providers: save a name and email, then send a cycle as a PDF by email, with an optional read-only iCloud copy
+- Import Cana CSV/PDF files exactly, and CSVs from other apps. Export the chart as CSV and any cycle as PDF
+- Apple Watch app for today's status and quick logging
+- Home Screen and Lock Screen widgets, hidden while the device is locked
