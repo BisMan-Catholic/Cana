@@ -2,7 +2,7 @@
 
 Cana is a single App Store Connect app (universal purchase) with two platform versions:
 
-- **iOS**: the iPhone and iPad app, which includes the Apple Watch app and the widgets
+- **iOS**: the iPhone and iPad app, which includes the Apple Watch app, the widgets and the iMessage app
 - **macOS**: the Mac app
 
 Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
@@ -13,13 +13,14 @@ Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
 
 In **Certificates, Identifiers & Profiles**:
 
-1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp` and `APP_BUNDLE_ID.widgets`.
+1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
    - Enable **iCloud (CloudKit)**, **Push Notifications**, **HealthKit** and **App Groups** on the app.
    - Enable **iCloud** and **Push Notifications** on the Watch app.
    - Enable **App Groups** on the widgets.
+   - Enable **iCloud (CloudKit)** and **App Groups** on the iMessage app.
    - Automatic signing can create the IDs, but it's clearer to create them yourself.
-2. **iCloud container:** `ICLOUD_CONTAINER_ID`. Assign it to the app and the Watch app.
-3. **App group:** `APP_GROUP_ID`. Assign it to the app and the widgets.
+2. **iCloud container:** `ICLOUD_CONTAINER_ID`. Assign it to the app, the Watch app and the iMessage app.
+3. **App group:** `APP_GROUP_ID`. Assign it to the app, the widgets and the iMessage app. On iPhone and iPad the chart's stores live in the app group, so the iMessage app reads the same chart.
 
 ### 2. App Store Connect app
 
@@ -65,14 +66,15 @@ The **Screenshots** workflow runs the screenshot UI tests in screenshot mode: an
 |---|---|
 | iPhone Pro, iPhone Pro Max, 13-inch iPad Pro | Today, Chart, Cycles, Share, Log a day, Sympto-Thermal chart |
 | Apple Watch (Ultra, or 46 mm Series) | Today, Log |
+| iMessage app (iPhone Pro, Pro Max, 13-inch iPad Pro) | Sending a cycle, choosing a cycle |
 | Mac | Today, Chart, Share, Sympto-Thermal chart (each window placed on a 2880×1800 background) |
 
 Run it from **Actions → Screenshots → Run workflow** (the settings are in `.github/workflows/screenshots.yml`):
 
 - **mode: capture** takes new screenshots, attaches them to the run as `app-store-screenshots-X.Y.Z`, then uploads them to App Store Connect, replacing the set for that version. Untick **upload** to only capture.
-- **mode: committed** uploads the files in `fastlane/screenshots/en-US` (iOS and Watch) and `fastlane/screenshots-mac/en-US` (Mac) as they are. This also runs automatically when those folders change on `main`. Use it after editing screenshots by hand: download the artifact, edit, commit.
+- **mode: committed** uploads the files in `fastlane/screenshots/en-US` (iOS and Watch, with the iMessage app's in `en-US/iMessage`) and `fastlane/screenshots-mac/en-US` (Mac) as they are. This also runs automatically when those folders change on `main`. Use it after editing screenshots by hand: download the artifact, edit, commit.
 
-fastlane works out each device from the pixel size. If it doesn't know a brand-new size yet, the upload step fails while the images stay attached to the run, and you can drag them into App Store Connect instead. An empty folder is never uploaded, because that would delete the screenshots already in App Store Connect.
+fastlane works out each device from the pixel size. If it doesn't know a brand-new size yet, the upload step fails while the images stay attached to the run, and you can drag them into App Store Connect instead. An empty folder is never uploaded, because that would delete the screenshots already in App Store Connect. fastlane doesn't handle iMessage sizes, so `scripts/upload_imessage_screenshots.py` uploads those with the App Store Connect API after deliver.
 
 To change the demo data, edit `App/Shared/ScreenshotMode.swift`. To change which screens are captured, edit the tests in `UITests/`.
 

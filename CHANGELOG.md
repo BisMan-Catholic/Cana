@@ -25,5 +25,6 @@ First release.
 - Import Cana CSV/PDF files exactly, and CSVs from other apps. Export the chart as CSV and any cycle as PDF
 - Apple Watch app for today's status and quick logging
 - Home Screen and Lock Screen widgets, hidden while the device is locked
+- iMessage app: send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. Your spouse can tap the bubble to see that cycle in your shared chart
 
 [1.0.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v1.0.0

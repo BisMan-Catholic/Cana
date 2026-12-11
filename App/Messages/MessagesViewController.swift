@@ -111,8 +111,8 @@ final class MessagesModel {
 
     static let includePDFKey = "cana.messages.includePDF"
 
-    init(session: ChartSession = .shared) {
-        self.session = session
+    init() {
+        session = ChartSession.shared
         includePDF = ChartSession.defaults.object(forKey: Self.includePDFKey) as? Bool ?? true
     }
 

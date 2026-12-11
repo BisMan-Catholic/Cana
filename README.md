@@ -36,6 +36,7 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **Providers.** Save each provider's name and email. Sending a cycle builds a PDF of the chart and opens an email to them with the PDF and CSV attached. Providers who use Cana can also get a read-only iCloud copy of just that cycle.
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Other apps' PDFs are read best-effort, with a preview before importing.
 - **Apple Watch:** today's status and quick logging. **Widgets:** cycle day and stamp on the Home Screen and Lock Screen, hidden when the device is locked.
+- **iMessage app:** send the current cycle, or any past one, into a conversation as a chart bubble with the cycle's PDF attached. A spouse who taps the bubble sees that cycle from the shared chart.
 
 ## Getting started
 
@@ -98,7 +99,7 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 
 #### One-time Apple Developer setup
 
-1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp` and the `.widgets` extension.
+1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp`, the `.widgets` extension and the `.messages` iMessage app.
 2. Create the iCloud container `iCloud.<bundle id>` and the app group `group.<bundle id>`, and enable iCloud (CloudKit), Push Notifications, HealthKit and App Groups on the App IDs.
 3. Create the CloudKit schema with `scripts/setup-cloudkit-schema.sh`, then deploy it to Production. See [docs/RELEASING.md](docs/RELEASING.md).
 
