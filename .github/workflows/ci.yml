@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules-linux:
+    name: CanaKit tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Packages/CanaKit
+
+  apps:
+    name: Build apps (Xcode)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: CanaKit tests (macOS)
+        run: swift test --package-path Packages/CanaKit
+
+      - name: Build iOS
+        run: |
+          set -o pipefail
+          xcodebuild -project Cana.xcodeproj -scheme Cana \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tee ios.log | grep -E "error:|warning: unre|BUILD" || true
+          grep -q "BUILD SUCCEEDED" ios.log
+
+      - name: Build macOS
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild -project Cana.xcodeproj -scheme CanaMac \
+            -destination 'generic/platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO build | tee mac.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" mac.log
+
+      - name: Build watchOS
+        if: always()
+        run: |
+          set -o pipefail
+          xcodebuild -project Cana.xcodeproj -scheme CanaWatch \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tee watch.log | grep -E "error:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" watch.log
