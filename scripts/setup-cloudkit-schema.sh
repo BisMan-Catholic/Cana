@@ -6,6 +6,9 @@
 #
 #   TEAM_ID=ABCDE12345 scripts/setup-cloudkit-schema.sh
 #
+# It picks the connected iPhone itself; to choose one, also set DEVICE_UDID (from
+# `xcrun devicectl list devices`).
+#
 # It builds a Debug copy of Cana, installs it on the iPhone, launches it in schema
 # setup mode (a throwaway store, so your real chart isn't touched), and prints
 # the result. Afterwards, reinstall Cana from TestFlight.
@@ -21,20 +24,38 @@ BUILD_DIR="build/schema-setup"
 command -v xcodegen >/dev/null || { echo "Installing XcodeGen…"; brew install xcodegen; }
 
 echo "▸ Looking for a connected iPhone…"
-DEVICES_JSON=$(mktemp)
-xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
-read -r DEVICE_UDID DEVICE_NAME < <(python3 - "$DEVICES_JSON" <<'PY'
+if [ -n "${DEVICE_UDID:-}" ]; then
+  DEVICE_NAME="${DEVICE_NAME:-iPhone}"
+else
+  DEVICES_JSON=$(mktemp)
+  xcrun devicectl list devices --json-output "$DEVICES_JSON" >/dev/null
+  # A physical, paired iPhone. Newer Xcode also lists simulators here, and reports
+  # connection state in different fields, so filter on what's stable.
+  DEVICE_LINE=$(python3 - "$DEVICES_JSON" <<'PY' || true
 import json, sys
 devices = json.load(open(sys.argv[1]))["result"]["devices"]
-for d in devices:
+def ok(d):
     hw, conn = d.get("hardwareProperties", {}), d.get("connectionProperties", {})
-    if hw.get("platform") == "iOS" and conn.get("tunnelState") in ("connected", "available"):
-        print(hw.get("udid"), d.get("deviceProperties", {}).get("name", "iPhone"))
-        break
+    return (hw.get("platform") == "iOS"
+            and hw.get("reality", "physical") == "physical"
+            and conn.get("pairingState", "paired") == "paired"
+            and conn.get("tunnelState") != "unavailable")
+phones = [d for d in devices if ok(d)]
+# Prefer one that's already connected.
+phones.sort(key=lambda d: d.get("connectionProperties", {}).get("tunnelState") != "connected")
+if phones:
+    d = phones[0]
+    print(d["hardwareProperties"].get("udid", ""), d.get("deviceProperties", {}).get("name", "iPhone"))
 PY
 )
-rm -f "$DEVICES_JSON"
-[ -n "${DEVICE_UDID:-}" ] || { echo "No connected iPhone found. Connect it with a cable (or on the same Wi-Fi), unlock it, and try again."; exit 1; }
+  rm -f "$DEVICES_JSON"
+  read -r DEVICE_UDID DEVICE_NAME <<< "$DEVICE_LINE" || true
+fi
+if [ -z "${DEVICE_UDID:-}" ]; then
+  echo "No connected iPhone found. Connect it with a cable, unlock it and try again,"
+  echo "or name it yourself: DEVICE_UDID=<UDID from 'xcrun devicectl list devices'> TEAM_ID=... $0"
+  exit 1
+fi
 echo "  Using $DEVICE_NAME ($DEVICE_UDID)"
 
 echo "▸ Generating the Xcode project…"
