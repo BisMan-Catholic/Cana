@@ -64,9 +64,9 @@ The **Screenshots** workflow runs the screenshot UI tests in screenshot mode: an
 
 | Device | Captured |
 |---|---|
-| iPhone Pro, iPhone Pro Max, 13-inch iPad Pro | Today, Chart, Cycles, Share, Log a day, Sympto-Thermal chart |
+| iPhone Pro Max, 13-inch iPad Pro | Today, Chart, Cycles, Share, Log a day, Sympto-Thermal chart |
 | Apple Watch (Ultra, or 46 mm Series) | Today, Log |
-| iMessage app (iPhone Pro, Pro Max, 13-inch iPad Pro) | Sending a cycle, choosing a cycle |
+| iMessage app (iPhone Pro Max, 13-inch iPad Pro) | Sending a cycle, choosing a cycle |
 | Mac | Today, Chart, Share, Sympto-Thermal chart (each window placed on a 2880×1800 background) |
 
 Run it from **Actions → Screenshots → Run workflow** (the settings are in `.github/workflows/screenshots.yml`):
