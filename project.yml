@@ -124,8 +124,8 @@ targets:
         UISupportedInterfaceOrientations~iphone: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [$(APP_BUNDLE_ID).healthsync]
-        NSHealthUpdateUsageDescription: Cana saves your charted cycle (period, cervical mucus, basal temperature, ovulation and progesterone tests) to Apple Health.
-        NSHealthShareUsageDescription: Cana asks for Health access only to save your charted cycle to Apple Health.
+        NSHealthUpdateUsageDescription: "Cana saves the cycle you chart to Apple Health: period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results, and sexual activity."
+        NSHealthShareUsageDescription: Cana doesn't read your Health data. It only saves the cycle you chart to Apple Health.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

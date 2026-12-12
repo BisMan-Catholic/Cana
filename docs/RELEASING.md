@@ -56,7 +56,17 @@ Releases follow the steps in [BisMan-Catholic/.github](https://github.com/BisMan
 
 then calls **Screenshots** to capture and upload the App Store screenshots of that version.
 
-Before submitting, test sharing between two Apple Accounts and Apple Health on the wife's iPhone. **App Store Release** submits **all** platforms, or just **iOS** or **macOS**; **TestFlight** can also be run by hand for one platform.
+### A new build of the same version
+
+To get changes on `main` into TestFlight without a new version, run **Actions → TestFlight → Run workflow** on `main` with **version** left blank (or pick one platform). It builds `main` with the `MARKETING_VERSION` already in `project.yml`, and the build number goes up with every run, so App Store Connect takes it as a new build of that version. This works until that version is released on the App Store; after that, ship a new version.
+
+A push to `main` without a version bump leaves a draft for the next patch version that says its CHANGELOG section is missing. Leave it unpublished.
+
+If the change touched the Core Data model, deploy the CloudKit schema to Production (see **CloudKit production schema** above) before testing the build.
+
+### Submitting
+
+Before submitting, test sharing between two Apple Accounts and Apple Health on the wife's iPhone. **App Store Release** submits **all** platforms, or just **iOS** or **macOS**.
 
 ## Screenshots
 
@@ -80,13 +90,23 @@ To change the demo data, edit `App/Shared/ScreenshotMode.swift`. To change which
 
 ## Before the first submission
 
-In App Store Connect:
+The app already has what App Review checks in the binary: a privacy manifest (`PrivacyInfo.xcprivacy`), Health usage text that lists what's saved, the export compliance key (`ITSAppUsesNonExemptEncryption = NO`), icons for every platform, and **Privacy Policy** and **Support** links in **Settings**. The rest is entered in App Store Connect:
 
-- **Description, keywords, support URL.** Mention Apple Health in the description: apps that use HealthKit must say so.
+- **App Information**
+  - **Privacy Policy URL:** `https://github.com/BisMan-Catholic/Cana/blob/main/PRIVACY.md` (the same link as in Settings).
+  - **Category:** Health & Fitness or Medical. Use the same one on iOS and Mac.
+  - **Content Rights:** Cana uses no third-party content.
+  - **Age Rating:** answer the medical or treatment information question. Cana can log intercourse for the chart, which is health tracking, not sexual content.
+- **Pricing and Availability:** free. Under Business, set your **EU trader status** to distribute in the EU.
 - **App Privacy:** "Data Not Collected". Everything stays in the user's iCloud and Health, and the developer receives nothing.
-- **Review notes:**
-  - Cana is a charting tool for natural family planning methods taught by certified instructors. It's not a medical device, and it doesn't make contraceptive claims. Fertility phases are labeled as suggestions from each method's published rules.
-  - Sharing needs two Apple Accounts. One account is the wife's, and only her iPhone writes to Apple Health. Nothing is read from Health.
-  - To review without onboarding: choose "I'm charting for myself" and pick any method.
-- **Age rating:** answer the medical/treatment information question.
-- **EU trader status** under Business, needed to distribute in the EU.
+- **Each platform's version page**
+  - **Description:** say that Cana saves your chart to Apple Health (apps that use HealthKit must say so) and that it's a charting tool, not a medical device. Make no contraceptive or effectiveness claims.
+  - **Keywords, support URL** (`https://github.com/BisMan-Catholic/Cana/issues`), **copyright** (`2026 BisMan Catholic`).
+  - **Screenshots:** iPhone, iPad, Apple Watch, iMessage app and Mac, from the **Screenshots** workflow.
+  - **Build:** pick the TestFlight build to submit.
+  - **App Review Information:** no sign-in is needed, so leave the demo account empty. Add a contact, and these notes:
+    - Cana is a charting tool for natural family planning methods taught by certified instructors. It's not a medical device, and it doesn't make contraceptive claims. Fertility phases are labeled as suggestions from each method's published rules.
+    - There are no Cana accounts; charts sync and are shared through the user's own iCloud account.
+    - Sharing needs two Apple Accounts. One account is the wife's, and only her iPhone writes to Apple Health. Nothing is read from Health.
+    - To review without onboarding: choose "I'm charting for myself" and pick any method.
+    - The iMessage app is in the Messages app drawer once Cana is installed.

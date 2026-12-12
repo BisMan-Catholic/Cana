@@ -106,7 +106,7 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 
 ### Releasing
 
-Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds to TestFlight and refreshes the App Store screenshots. The **App Store Release** workflow submits a build for review. The workflows are the shared ones in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github), whose README covers the release steps and setup; Cana's own setup (identifiers, the CloudKit schema, screenshots, review notes) is in [docs/RELEASING.md](docs/RELEASING.md).
+Publishing a GitHub release `vX.Y.Z` uploads the iOS (with Watch) and Mac builds to TestFlight and refreshes the App Store screenshots. To send a new build of the same version, run the **TestFlight** workflow by hand on `main`. The **App Store Release** workflow submits a build for review. The workflows are the shared ones in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github), whose README covers the release steps and setup; Cana's own setup (identifiers, the CloudKit schema, screenshots, review notes) is in [docs/RELEASING.md](docs/RELEASING.md).
 
 ### Tests
 
