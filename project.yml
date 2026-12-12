@@ -9,7 +9,7 @@ settings:
     APP_BUNDLE_ID: com.bismanautomations.cana
     APP_GROUP_ID: group.com.bismanautomations.cana
     ICLOUD_CONTAINER_ID: iCloud.com.bismanautomations.cana
-    MARKETING_VERSION: "0.0.2"
+    MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
@@ -246,7 +246,8 @@ targets:
         PRODUCT_NAME: CanaWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
 
-  # iMessage app: sends a cycle as a chart bubble with its PDF attached. Opens the same
+  # iMessage app: charts the day and sends it as a bubble, or sends a cycle as a chart
+  # bubble with its PDF attached. Opens the same
   # Core Data stores as the iPhone app (in the app group) and syncs over iCloud.
   CanaMessages:
     type: app-extension.messages
@@ -258,6 +259,7 @@ targets:
       - path: App/SharedUI/Chart/ChartComponents.swift
       - path: App/SharedUI/Export/ChartPDF.swift
       - path: App/SharedUI/Support/Platform.swift
+      - path: App/SharedUI/Views/LogDayView.swift
       - path: App/Resources/Assets.xcassets
       - path: App/Resources/MessagesAssets.xcassets
       - path: App/Resources/PrivacyInfo.xcprivacy

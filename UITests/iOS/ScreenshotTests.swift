@@ -52,5 +52,9 @@ final class ScreenshotTests: ScreenshotTestCase {
         let expanded = launch(scene: "messages-expanded")
         snap("iMessage-02-ChooseCycle", of: expanded, after: expanded.buttons["Send"])
         expanded.terminate()
+
+        let charting = launch(scene: "messages-chart")
+        snap("iMessage-03-ChartToday", of: charting, after: charting.buttons["Save"])
+        charting.terminate()
     }
 }

@@ -36,7 +36,7 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **Providers.** Save each provider's name and email. Sending a cycle builds a PDF of the chart and opens an email to them with the PDF and CSV attached. Providers who use Cana can also get a read-only iCloud copy of just that cycle.
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Other apps' PDFs are read best-effort, with a preview before importing.
 - **Apple Watch:** today's status and quick logging. **Widgets:** cycle day and stamp on the Home Screen and Lock Screen, hidden when the device is locked.
-- **iMessage app:** send the current cycle, or any past one, into a conversation as a chart bubble with the cycle's PDF attached. A spouse who taps the bubble sees that cycle from the shared chart.
+- **iMessage app:** chart the day right in Messages, and your spouse gets a bubble with what was observed. You can also send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. A spouse who taps a bubble sees that day or cycle from the shared chart. Days charted in Messages on the wife's iPhone are saved to Apple Health the next time Cana opens or refreshes in the background.
 
 ## Getting started
 
