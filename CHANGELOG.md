@@ -4,6 +4,11 @@ All notable changes to Cana are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.0] - 2026-12-11
+
+### Added
+- Chart the day from the iMessage app: tap Chart Today, record the observations, and send your spouse a bubble with what was charted. Tapping a day bubble shows that day from your shared chart, ready to edit
+
 ## [0.0.2] - 2026-12-11
 
 The first TestFlight build. Version 0.0.1 didn't reach TestFlight.
@@ -34,5 +39,6 @@ First TestFlight build.
 - Home Screen and Lock Screen widgets, hidden while the device is locked
 - iMessage app: send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. Your spouse can tap the bubble to see that cycle in your shared chart
 
+[0.1.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.1.0
 [0.0.2]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.2
 [0.0.1]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.1
