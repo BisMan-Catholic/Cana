@@ -15,12 +15,15 @@ All notable changes to Cana are documented here. The format follows
 
 ### Changed
 - Each day's stamp is a tall card with rounded corners, like the stickers on a paper chart, for every method
-- Creighton and Billings baby stamps show a baby instead of a stick figure, and the legend lists white, green and yellow baby stamps
+- Creighton and Billings baby stamps show an outlined baby instead of a stick figure, and the legend lists white, green and yellow baby stamps
 - Intercourse is charted with an I, as on a paper chart, instead of a heart
 - A cycle followed by more than 40 days without charting ends at its last charted day with a "Not charted" note, and isn't counted in the cycle lengths the rules use. Imported charts with a long break, such as during a pregnancy, no longer show one very long cycle
 - CSV exports have a pregnancy_test column
 - The privacy policy and support links moved from Settings into About Cana
 - Replace in Import now also replaces the cycle starts already charted within the file's dates, so importing a chart again clears out starts it doesn't have
+
+### Fixed
+- iCloud sync and sharing on iOS 26 and later: CloudKit rejected uploads with "To use one time links, you must have the 'com.apple.developer.icloud-extended-share-access' entitlement", so changes on one device didn't reach the other. Settings › iCloud Sync showed it as a failed Private Export
 
 ## [1.0.0] - 2026-12-12
 

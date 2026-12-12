@@ -152,9 +152,9 @@ struct ChartLegend: View {
                     shape.fill(item.0)
                     shape.strokeBorder(Color.secondary.opacity(0.4), lineWidth: 0.5)
                     if item.2 {
-                        BabyShape()
-                            .fill(item.0 == .white || item.0 == Theme.stampYellow ? Color.black : Color.white)
-                            .frame(width: 7, height: 10)
+                        BabyFigure(outline: item.0 == .white || item.0 == Theme.stampYellow ? .black : .white,
+                                   fill: item.0)
+                            .frame(width: 9, height: 13)
                     }
                 }
                 .frame(width: 11, height: 15)

@@ -68,7 +68,7 @@ struct StampCircle: View {
             shape.fill(fill)
             shape.strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
             if display.usesStamps, display.stamp?.hasBaby == true, display.peakLabel == nil {
-                BabyShape().fill(fg).frame(width: size * 0.6, height: size * 0.6 * StampView.aspect)
+                BabyFigure(outline: fg, fill: fill).frame(width: size * 0.7, height: size * StampView.aspect * 0.86)
             }
             if let p = display.peakLabel {
                 Text(p).font(.system(size: size * 0.55, weight: .heavy, design: .rounded)).foregroundStyle(fg)

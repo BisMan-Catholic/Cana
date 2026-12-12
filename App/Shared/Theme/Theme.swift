@@ -67,9 +67,9 @@ struct StampView: View {
             shape.fill(background)
             shape.strokeBorder(Color.secondary.opacity(0.45), lineWidth: max(0.5, size / 28))
             if usesStamps, day?.stamp?.hasBaby == true {
-                BabyShape()
-                    .fill(foreground.opacity(day?.peakMark == nil ? 0.9 : 0.3))
-                    .frame(width: size * 0.62, height: size * 0.62 * Self.aspect)
+                BabyFigure(outline: foreground, fill: background)
+                    .opacity(day?.peakMark == nil ? 1 : 0.3)
+                    .frame(width: size * 0.7, height: size * Self.aspect * 0.86)
             }
             if let mark = day?.peakMark {
                 Text(mark.label)
@@ -110,25 +110,92 @@ struct StampView: View {
     }
 }
 
-/// A swaddled baby for the baby stamps: a round head over a wrapped body, drawn to fill
-/// its frame.
+/// The baby on white, green and yellow baby stamps: an outlined baby with a big head, a
+/// round tummy and short bent limbs, one arm waving. Drawn on a 100 × 150 grid that's
+/// scaled to fit the frame; the outline, eyes, belly button and curl of hair use the
+/// stamp's text color.
+struct BabyFigure: View {
+    var outline: Color
+    var fill: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            let line = max(0.6, BabyGrid(rect: CGRect(origin: .zero, size: proxy.size)).scale * 4.5)
+            ZStack {
+                BabyShape().fill(fill)
+                BabyShape().stroke(outline, style: StrokeStyle(lineWidth: line, lineJoin: .round))
+                BabyDetails().fill(outline)
+                BabyCurl().stroke(outline, style: StrokeStyle(lineWidth: line * 0.8, lineCap: .round))
+            }
+        }
+        .aspectRatio(BabyGrid.width / BabyGrid.height, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Maps the baby's 100 × 150 grid onto a frame, centered and scaled to fit.
+struct BabyGrid {
+    static let width: CGFloat = 100
+    static let height: CGFloat = 150
+    let scale: CGFloat
+    let origin: CGPoint
+
+    init(rect: CGRect) {
+        scale = min(rect.width / Self.width, rect.height / Self.height)
+        origin = CGPoint(x: rect.midX - Self.width * scale / 2, y: rect.midY - Self.height * scale / 2)
+    }
+
+    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: origin.x + x * scale, y: origin.y + y * scale) }
+
+    func ellipse(_ cx: CGFloat, _ cy: CGFloat, _ rx: CGFloat, _ ry: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: origin.x + (cx - rx) * scale, y: origin.y + (cy - ry) * scale,
+                               width: rx * 2 * scale, height: ry * 2 * scale))
+    }
+
+    func curve(_ a: (CGFloat, CGFloat), _ b: (CGFloat, CGFloat), _ c: (CGFloat, CGFloat), _ d: (CGFloat, CGFloat)) -> Path {
+        var path = Path()
+        path.move(to: p(a.0, a.1))
+        path.addCurve(to: p(d.0, d.1), control1: p(b.0, b.1), control2: p(c.0, c.1))
+        return path
+    }
+}
+
+/// The baby's silhouette: head, tummy, arms, legs and feet joined into one shape.
 struct BabyShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let w = rect.width, h = rect.height
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * w, y: rect.minY + y * h) }
+        let g = BabyGrid(rect: rect)
+        let arm = StrokeStyle(lineWidth: 11 * g.scale, lineCap: .round)
+        let leg = StrokeStyle(lineWidth: 13 * g.scale, lineCap: .round)
+        let parts: [Path] = [
+            g.ellipse(50, 30, 21, 23),                                              // head
+            g.ellipse(50, 74, 18, 22),                                              // tummy
+            g.curve((38, 62), (28, 64), (22, 72), (24, 82)).strokedPath(arm),       // arm, bent down
+            g.curve((62, 62), (72, 62), (78, 56), (79, 46)).strokedPath(arm),       // arm, waving
+            g.curve((43, 92), (34, 102), (34, 114), (38, 126)).strokedPath(leg),    // legs, bent
+            g.curve((57, 92), (66, 102), (66, 114), (62, 126)).strokedPath(leg),
+            g.ellipse(34, 130, 7, 4.5),                                             // feet
+            g.ellipse(66, 130, 7, 4.5),
+        ]
+        return parts.dropFirst().reduce(parts[0]) { $0.union($1) }
+    }
+}
+
+/// The baby's eyes and belly button.
+struct BabyDetails: Shape {
+    func path(in rect: CGRect) -> Path {
+        let g = BabyGrid(rect: rect)
         var path = Path()
-        // Head.
-        let head = min(w * 0.46, h * 0.3)
-        path.addEllipse(in: CGRect(x: rect.midX - head / 2, y: rect.minY + h * 0.04, width: head, height: head))
-        // Wrapped body, wider at the shoulders and rounded at the feet.
-        let top = h * 0.04 + head + h * 0.04
-        path.move(to: CGPoint(x: rect.midX, y: rect.minY + top))
-        path.addCurve(to: p(0.94, 0.56), control1: p(0.80, top / h), control2: p(0.96, 0.42))
-        path.addCurve(to: p(0.5, 0.97), control1: p(0.92, 0.82), control2: p(0.72, 0.97))
-        path.addCurve(to: p(0.06, 0.56), control1: p(0.28, 0.97), control2: p(0.08, 0.82))
-        path.addCurve(to: CGPoint(x: rect.midX, y: rect.minY + top), control1: p(0.04, 0.42), control2: p(0.20, top / h))
-        path.closeSubpath()
+        path.addPath(g.ellipse(43, 32, 2, 2))
+        path.addPath(g.ellipse(57, 32, 2, 2))
+        path.addPath(g.ellipse(50, 81.5, 1.5, 1.5))
         return path
+    }
+}
+
+/// A curl of hair on top of the baby's head.
+struct BabyCurl: Shape {
+    func path(in rect: CGRect) -> Path {
+        BabyGrid(rect: rect).curve((50, 12), (46, 17), (55, 19), (53, 14))
     }
 }
 

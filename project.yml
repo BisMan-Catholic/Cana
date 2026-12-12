@@ -97,6 +97,9 @@ targets:
         aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
@@ -155,6 +158,9 @@ targets:
         com.apple.developer.aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/macOS/Info.plist
@@ -194,6 +200,9 @@ targets:
         aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
     info:
       path: App/watchOS/Info.plist
       properties:
@@ -273,6 +282,9 @@ targets:
       properties:
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/Messages/Info.plist
