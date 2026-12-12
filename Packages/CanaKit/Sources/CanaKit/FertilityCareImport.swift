@@ -90,6 +90,9 @@ public enum FertilityCareImporter {
                 if let code = day.unreadCode {
                     unreadable += 1
                     warnings.append("\(day.entry.date.description): couldn't read “\(code)”, so the mucus was left blank.")
+                } else if let simplified = day.simplifiedCode {
+                    let brown = day.entry.bleeding == .brown && simplified.charted.uppercased().hasPrefix("0B") ? " with brown bleeding" : ""
+                    warnings.append("\(day.entry.date.description): read “\(simplified.charted)” as “\(simplified.read)”\(brown).")
                 }
                 guard !day.entry.isEmpty else { continue }
                 if let earlier = entries[day.entry.date] {
@@ -122,6 +125,9 @@ public enum FertilityCareImporter {
         var entry: DayEntry
         /// Code text that wasn't a Creighton code.
         var unreadCode: String?
+        /// A code read as a plainer one: what was charted, and what it was
+        /// read as.
+        var simplifiedCode: (charted: String, read: String)?
     }
 
     struct Row {
@@ -224,7 +230,43 @@ public enum FertilityCareImporter {
             entry.mucus = mucus
             return Day(entry: entry)
         }
+        if let loose = looseCode(code) {
+            entry.mucus = loose.mucus
+            if loose.brown, entry.bleeding == nil { entry.bleeding = .brown }
+            return Day(entry: entry, simplifiedCode: (code, loose.mucus.creightonCode))
+        }
         return Day(entry: entry, unreadCode: code)
+    }
+
+    /// Codes charted on a dry, damp, wet or shiny day with color or
+    /// consistency letters, such as "0BAD" (brown bleeding on a dry day),
+    /// "2WC/K x2" or "4PC x1". Creighton keeps those letters for mucus, so
+    /// they're read as the plain code, with a B on a dry day as brown
+    /// bleeding.
+    static func looseCode(_ code: String) -> (mucus: MucusObservation, brown: Bool)? {
+        let s = code.uppercased().replacingOccurrences(of: " ", with: "")
+        guard let base = ["2W", "4", "2", "0"].first(where: { s.hasPrefix($0) }) else { return nil }
+        var rest = Substring(s.dropFirst(base.count))
+        var frequency = ""
+        for suffix in ["X1", "X2", "X3", "AD"] where rest.hasSuffix(suffix) {
+            frequency = suffix
+            rest = rest.dropLast(2)
+            break
+        }
+        var brown = false
+        var kept = ""
+        while !rest.isEmpty {
+            if rest.hasPrefix("C/K") { rest = rest.dropFirst(3); continue }
+            let letter = rest.removeFirst()
+            switch letter {
+            case "B": brown = brown || base == "0"
+            case "C", "K", "R", "Y", "G", "P": break
+            case "L": kept.append(letter)
+            default: return nil
+            }
+        }
+        guard let mucus = MucusObservation(creightonCode: base + kept + frequency) else { return nil }
+        return (mucus, brown)
     }
 
     /// Top line first, left to right within a line.

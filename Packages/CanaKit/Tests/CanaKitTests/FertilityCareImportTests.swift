@@ -165,8 +165,10 @@ func fcDate(_ month: Int, _ day: Int, _ year: Int = 2030) -> LocalDate {
 
 extension FakeFertilityCarePage {
     /// The page as PDFKit hands it over: one character at a time, in no
-    /// particular order, with no spaces between grid cells, and with boxes
-    /// taller than the letters. Dates with two-digit months and days fill
+    /// particular order, with no spaces between grid cells, with boxes
+    /// taller than the letters, and with the last character of each word
+    /// reported twice (where PDFKit adds a space or line break, it gives the
+    /// character before it again). Dates with two-digit months and days fill
     /// their columns, so neighbouring dates nearly touch.
     var characters: [PageCharacter] {
         var all: [PageCharacter] = []
@@ -183,6 +185,7 @@ extension FakeFertilityCarePage {
                 ))
                 x += width
             }
+            if let last = all.last { all.append(last) }
         }
         // A fixed shuffle, so the order the characters come in doesn't matter.
         return all.enumerated()
@@ -223,6 +226,39 @@ extension FakeFertilityCarePage {
     // Blank characters and ones with no box are dropped.
     let blank = [PageCharacter(" ", x: 0, y: 0, width: 2, height: 6), PageCharacter("A", x: 5, y: 0, width: 0, height: 0)]
     #expect(PageWord.words(from: blank).isEmpty)
+}
+
+@Test func pageWordsDropACharacterReportedTwice() {
+    // PDFKit gives "0AD" as 0, A, D and D again in the same box.
+    let doubled = [
+        PageCharacter("0", x: 0, y: 0, width: 2.5, height: 6),
+        PageCharacter("A", x: 2.5, y: 0, width: 2.5, height: 6),
+        PageCharacter("D", x: 5, y: 0, width: 2.5, height: 6),
+        PageCharacter("D", x: 5, y: 0, width: 2.5, height: 6),
+    ]
+    #expect(PageWord.words(from: doubled).map(\.text) == ["0AD"])
+    // The same letter twice side by side is two letters.
+    let twice = [
+        PageCharacter("L", x: 0, y: 0, width: 2.5, height: 6),
+        PageCharacter("L", x: 2.5, y: 0, width: 2.5, height: 6),
+    ]
+    #expect(PageWord.words(from: twice).map(\.text) == ["LL"])
+}
+
+@Test func fertilityCareReadsColorLettersOnDryAndShinyDays() throws {
+    var page = FakeFertilityCarePage()
+    page.row(0, start: fcDate(3, 1), days: [["M"], ["0BAD"], ["2W", "C/K", "x2"], ["4PC", "x1"], ["0AD"]])
+    let r = try FertilityCareImporter.read([page.words])
+    let day = { (d: Int) in r.entries.first { $0.date == fcDate(3, d) } }
+    #expect(day(2)?.bleeding == .brown)
+    #expect(day(2)?.mucus?.sensation == .dry)
+    #expect(day(2)?.mucus?.frequency == .allDay)
+    #expect(day(3)?.mucus?.sensation == .wet)
+    #expect(day(3)?.mucus?.frequency == .twice)
+    #expect(day(4)?.mucus?.sensation == .shiny)
+    #expect(day(4)?.mucus?.frequency == .once)
+    #expect(!r.warnings.contains { $0.contains("couldn't read") })
+    #expect(r.warnings.contains { $0.contains("“0BAD”") && $0.contains("brown bleeding") })
 }
 
 @Test func fertilityCareRefusesAJumbledLayout() {
