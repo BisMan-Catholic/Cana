@@ -13,8 +13,32 @@ class ScreenshotTestCase: XCTestCase {
         app.launchArguments = ["-screenshots"]
             + (method.map { ["-screenshotMethod", $0] } ?? [])
             + (scene.map { ["-screenshotScene", $0] } ?? [])
+        #if os(macOS)
+        // Don't restore windows from the run before. A relaunch after app.terminate()
+        // can otherwise come up with no window at all.
+        app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
+        #endif
         app.launch()
+        #if os(macOS)
+        if !app.windows.firstMatch.waitForExistence(timeout: 10) {
+            app.activate()
+            app.typeKey("n", modifierFlags: .command) // File > New Window
+            _ = app.windows.firstMatch.waitForExistence(timeout: 10)
+        }
+        #endif
         return app
+    }
+
+    /// Launches once without querying, for a test named `test0WarmUp` (tests run in name
+    /// order). The first launch on a fresh simulator can time out, or keep the app too busy
+    /// to quit, and the screenshot tests launch again anyway, so a problem here doesn't
+    /// fail the run.
+    @MainActor
+    func warmUp(seconds: UInt32 = 20) {
+        XCTExpectFailure("The first launch on a fresh simulator can be slow", strict: false)
+        let app = launch()
+        sleep(seconds)
+        app.terminate()
     }
 
     /// Taps a tab, sidebar item or button with this label, whichever exists.
