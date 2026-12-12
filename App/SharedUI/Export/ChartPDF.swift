@@ -193,8 +193,7 @@ enum ChartFileImporter {
             }
             let pages = PDFWords.pages(of: document)
             if FertilityCareImporter.recognizes(pages) {
-                let result = FertilityCareImporter.parse(pages)
-                if !result.entries.isEmpty { return result }
+                return try FertilityCareImporter.read(pages)
             }
             let result = ChartTextImporter.parse(document.string ?? "")
             if result.entries.isEmpty { throw ChartImportError.nothingRecognized }

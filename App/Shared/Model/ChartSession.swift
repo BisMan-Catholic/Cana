@@ -417,7 +417,16 @@ final class ChartSession {
         return ChartCSV.export(entries: Array(list), cycleStarts: Set(cycleStarts))
     }
 
-    /// Adds imported days. Existing days are kept unless `overwrite` is set.
+    /// Cycle starts already charted within an import's dates that the import
+    /// doesn't have, which replacing would remove.
+    func startsReplaced(by result: ChartImportResult) -> [LocalDate] {
+        guard let range = result.dateRange, !result.cycleStarts.isEmpty else { return [] }
+        let incoming = Set(result.cycleStarts)
+        return cycleStarts.filter { range.contains($0) && !incoming.contains($0) }
+    }
+
+    /// Adds imported days. Existing days are kept unless `overwrite` is set,
+    /// which also replaces the cycle starts within the import's dates.
     @discardableResult
     func apply(_ result: ChartImportResult, overwrite: Bool) -> Int {
         guard let chart else { return 0 }
@@ -444,6 +453,11 @@ final class ChartSession {
                 byKey[key] = d
             }
             count += 1
+        }
+        if overwrite {
+            for start in startsReplaced(by: result) {
+                setCycleStart(start, starts: false)
+            }
         }
         for start in result.cycleStarts where !cycleStarts.contains(start) {
             setCycleStart(start, starts: true)

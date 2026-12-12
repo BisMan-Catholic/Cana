@@ -21,6 +21,14 @@ public struct PageWord: Hashable, Sendable {
     var maxY: Double { y + height }
 }
 
+public enum FertilityCareImportError: LocalizedError {
+    case layoutUnreadable
+
+    public var errorDescription: String? {
+        "This looks like a FertilityCare App chart, but Cana couldn't make out its layout, so nothing was imported."
+    }
+}
+
 /// Reads the chart PDF that the FertilityCare App (the Creighton Model app)
 /// exports.
 ///
@@ -43,7 +51,23 @@ public enum FertilityCareImporter {
         return texts.contains("PPP") && texts.contains("MCS") && words.contains { dateParts($0.text) != nil }
     }
 
+    /// Reads the chart, or throws when so much of it is unreadable that the
+    /// words must have come out of the PDF jumbled, rather than import a
+    /// handful of days and wrong cycles.
+    public static func read(_ pages: [[PageWord]]) throws -> ChartImportResult {
+        let (result, unreadable) = reading(pages)
+        if result.entries.isEmpty || unreadable > result.entries.count {
+            throw FertilityCareImportError.layoutUnreadable
+        }
+        return result
+    }
+
     public static func parse(_ pages: [[PageWord]]) -> ChartImportResult {
+        reading(pages).result
+    }
+
+    /// The chart, and how many days had a code that couldn't be read.
+    static func reading(_ pages: [[PageWord]]) -> (result: ChartImportResult, unreadable: Int) {
         let dayFirst = pages.joined().contains { word in
             guard let parts = dateParts(word.text) else { return false }
             return parts.0 > 12
@@ -58,11 +82,13 @@ public enum FertilityCareImporter {
         var entries: [LocalDate: DayEntry] = [:]
         var starts: [LocalDate] = []
         var warnings: [String] = []
+        var unreadable = 0
         var previous: Row?
 
         for row in rows {
             for day in row.days {
                 if let code = day.unreadCode {
+                    unreadable += 1
                     warnings.append("\(day.entry.date.description): couldn't read “\(code)”, so the mucus was left blank.")
                 }
                 guard !day.entry.isEmpty else { continue }
@@ -80,14 +106,14 @@ public enum FertilityCareImporter {
         let list = entries.values.sorted { $0.date < $1.date }
         let uniqueStarts = Array(Set(starts)).sorted()
         if list.isEmpty {
-            return ChartImportResult(warnings: ["No charted days were found in this FertilityCare App file."])
+            return (ChartImportResult(warnings: ["No charted days were found in this FertilityCare App file."]), unreadable)
         }
         let cycles = uniqueStarts.count == 1 ? "1 cycle" : "\(uniqueStarts.count) cycles"
         warnings.insert(
             "Read \(cycles) from a FertilityCare App chart. Stamps aren't imported; Cana shows its own from the codes, so please check the Peak days.",
             at: 0
         )
-        return ChartImportResult(entries: list, cycleStarts: uniqueStarts, warnings: warnings)
+        return (ChartImportResult(entries: list, cycleStarts: uniqueStarts, warnings: warnings), unreadable)
     }
 
     // MARK: Rows
