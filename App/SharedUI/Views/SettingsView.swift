@@ -59,6 +59,9 @@ struct SettingsView: View {
                     }
                 }
             }
+            if !session.availableCharts.isEmpty {
+                NavigationLink("Manage Charts") { ManageChartsView() }
+            }
         } header: {
             Text("This account")
         } footer: {

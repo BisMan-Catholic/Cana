@@ -4,6 +4,12 @@ All notable changes to Cana are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+- Manage Charts in Settings: switch charts, merge one chart into another, or delete a chart (or leave one shared with you). Merging moves every day, cycle start and provider over. A day both charts have keeps every sign either chart recorded, and where both recorded the same sign, the reading saved last is kept
+- If you started your own chart and then joined the one your spouse shared, Cana offers to merge yours into the shared chart
+
 ## [0.1.0] - 2026-12-11
 
 ### Added
@@ -39,6 +45,7 @@ First TestFlight build.
 - Home Screen and Lock Screen widgets, hidden while the device is locked
 - iMessage app: send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. Your spouse can tap the bubble to see that cycle in your shared chart
 
+[0.2.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.2.0
 [0.1.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.1.0
 [0.0.2]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.2
 [0.0.1]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.1

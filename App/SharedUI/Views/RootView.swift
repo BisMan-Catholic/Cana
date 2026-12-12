@@ -50,5 +50,6 @@ struct MainTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .modifier(DuplicateChartsAlert())
     }
 }

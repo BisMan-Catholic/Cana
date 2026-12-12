@@ -325,3 +325,45 @@ let highTemps: [Double?] = [36.6, 36.7, 36.7, 36.8, 36.7, 36.8, 36.7, 36.8]
     #expect(o.biomarkers(for: .symptoThermal) == [.mucus, .temperature, .cervix])
     #expect(o.biomarkers(for: .creighton) == [.mucus])
 }
+
+// MARK: - Merging charts
+
+@Test func mergedDayKeepsBothSpousesSigns() {
+    let his = DayEntry(date: d(12), mucus: code("10KL"), intercourse: true, note: "Charted at night")
+    let hers = DayEntry(date: d(12), mucus: code("6C"), temperatureCelsius: 36.4, temperatureMinutes: 390,
+                        lhStrip: .positive, cervix: CervixObservation(position: .high), note: "Slept badly")
+    let m = his.merged(filling: hers)
+    #expect(m.mucus?.creightonCode == "10KL")
+    #expect(m.temperatureCelsius == 36.4)
+    #expect(m.temperatureMinutes == 390)
+    #expect(m.lhStrip == .positive)
+    #expect(m.cervix?.position == .high)
+    #expect(m.intercourse)
+    #expect(m.note == "Charted at night\nSlept badly")
+}
+
+@Test func mergedDayKeepsWinnersTemperatureWithItsTime() {
+    let newer = DayEntry(date: d(5), temperatureCelsius: 36.7, temperatureMinutes: 360)
+    let older = DayEntry(date: d(5), temperatureCelsius: 36.2, temperatureMinutes: 420, temperatureExcluded: true, markedPeak: true)
+    let m = newer.merged(filling: older)
+    #expect(m.temperatureCelsius == 36.7)
+    #expect(m.temperatureMinutes == 360)
+    #expect(!m.temperatureExcluded)
+    #expect(m.markedPeak)
+}
+
+@Test func mergedDayDoesNotRepeatNotes() {
+    let a = DayEntry(date: d(1), bleeding: .heavy, note: "Cramps")
+    #expect(a.merged(filling: DayEntry(date: d(1), note: "Cramps")).note == "Cramps")
+    #expect(DayEntry(date: d(1), note: "  ").merged(filling: a).note == "Cramps")
+    #expect(a.merged(filling: DayEntry(date: d(1))).note == "Cramps")
+}
+
+@Test func mergedStartsTreatNearbyStartsAsOneCycle() {
+    // Same cycle marked a day apart keeps the earlier day; a new cycle is added.
+    let target = [d(2), d(30)]
+    let source = [d(1), d(31), d(58)]
+    #expect(CycleBuilder.mergedStarts(target: target, source: source) == [d(1), d(30), d(58)])
+    #expect(CycleBuilder.mergedStarts(target: [], source: [d(1)]) == [d(1)])
+    #expect(CycleBuilder.mergedStarts(target: [d(1)], source: []) == [d(1)])
+}
