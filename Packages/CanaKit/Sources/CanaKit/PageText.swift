@@ -19,6 +19,13 @@ public struct PageCharacter: Hashable, Sendable {
 
     var maxX: Double { x + width }
     var midY: Double { y + height / 2 }
+
+    /// The same character with its box to a hundredth of a point, for
+    /// spotting one reported twice.
+    var rounded: PageCharacter {
+        func round(_ value: Double) -> Double { (value * 100).rounded() / 100 }
+        return PageCharacter(text, x: round(x), y: round(y), width: round(width), height: round(height))
+    }
 }
 
 extension PageWord {
@@ -29,9 +36,15 @@ extension PageWord {
     /// any order, so characters are grouped into lines by height on the page
     /// and split into words wherever there's a gap.
     public static func words(from characters: [PageCharacter]) -> [PageWord] {
+        // PDFKit hands back the character before a space or line break it
+        // added a second time, with the same box ("0AD" comes out as
+        // "0ADD"), so a character drawn exactly on top of the same
+        // character is dropped.
+        var seen = Set<PageCharacter>()
         let drawn = characters.filter { character in
             character.width > 0 && character.height > 0
                 && !character.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                && seen.insert(character.rounded).inserted
         }
         guard !drawn.isEmpty else { return [] }
         let widths = drawn.map(\.width).sorted()
