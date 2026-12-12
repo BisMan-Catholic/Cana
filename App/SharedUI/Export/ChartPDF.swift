@@ -180,7 +180,8 @@ enum ChartFileImporter {
         var errorDescription: String? { "Cana couldn't read this file." }
     }
 
-    /// Reads a Cana CSV, another app's CSV, a Cana PDF (exact), or another PDF (best effort).
+    /// Reads a Cana CSV, another app's CSV, a Cana PDF (exact), a FertilityCare App
+    /// chart PDF, or another PDF (best effort).
     static func read(_ url: URL) throws -> ChartImportResult {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -189,6 +190,11 @@ enum ChartFileImporter {
             guard let document = PDFDocument(url: url) else { throw Failure.unreadable }
             if let csv = ChartPDF.embeddedCSV(in: document) {
                 return try ChartCSV.importCSV(csv)
+            }
+            let pages = PDFWords.pages(of: document)
+            if FertilityCareImporter.recognizes(pages) {
+                let result = FertilityCareImporter.parse(pages)
+                if !result.entries.isEmpty { return result }
             }
             let result = ChartTextImporter.parse(document.string ?? "")
             if result.entries.isEmpty { throw ChartImportError.nothingRecognized }
