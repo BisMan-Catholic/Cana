@@ -4,6 +4,17 @@ All notable changes to Cana are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-12
+
+The first App Store release.
+
+### Added
+- Give each chart its own name in Settings › Chart, or with Rename in Manage Charts. Leave it blank to go back to the default title. The name syncs to both spouses and appears in the chart list, PDFs, iCloud invitations and the iMessage app. This adds a field to the iCloud schema, so the schema has to be deployed to Production before this build is tested
+- Settings links to the privacy policy and to support
+
+### Changed
+- The Apple Health permission text lists everything Cana saves to Health, and says Cana never reads from it
+
 ## [0.2.0] - 2026-12-12
 
 ### Added
@@ -45,6 +56,7 @@ First TestFlight build.
 - Home Screen and Lock Screen widgets, hidden while the device is locked
 - iMessage app: send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. Your spouse can tap the bubble to see that cycle in your shared chart
 
+[1.0.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v1.0.0
 [0.2.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.2.0
 [0.1.0]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.1.0
 [0.0.2]: https://github.com/BisMan-Catholic/Cana/releases/tag/v0.0.2
