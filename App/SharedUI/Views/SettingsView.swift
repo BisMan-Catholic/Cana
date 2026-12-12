@@ -11,6 +11,8 @@ struct SettingsView: View {
     @AppStorage(HealthSync.enabledKey) private var healthOn = false
     #endif
     @State private var importing = false
+    @State private var chartName = ""
+    @State private var loadedChartName = ""
     @State private var wifeName = ""
     @State private var husbandName = ""
     @State private var loadedNames = false
@@ -41,9 +43,26 @@ struct SettingsView: View {
         .onAppear {
             guard !loadedNames else { return }
             loadedNames = true
-            wifeName = session.chart?.wifeName ?? ""
-            husbandName = session.chart?.husbandName ?? ""
+            loadNames()
         }
+        .onChange(of: session.chart?.objectID) { _, _ in loadNames() }
+        .onDisappear { saveChartName() }
+    }
+
+    private func loadNames() {
+        chartName = session.chart?.name ?? ""
+        loadedChartName = chartName
+        wifeName = session.chart?.wifeName ?? ""
+        husbandName = session.chart?.husbandName ?? ""
+    }
+
+    /// Saves the chart name if it was edited here, so leaving Settings doesn't
+    /// undo a rename made on another device meanwhile.
+    private func saveChartName() {
+        guard let chart = session.chart, chartName != loadedChartName else { return }
+        session.renameChart(chart, to: chartName)
+        chartName = chart.name ?? ""
+        loadedChartName = chartName
     }
 
     // MARK: Sections
@@ -74,7 +93,13 @@ struct SettingsView: View {
     }
 
     private var chartSection: some View {
-        Section("Chart") {
+        Section {
+            LabeledContent("Chart name") {
+                TextField("Chart name", text: $chartName, prompt: Text(session.chart?.defaultTitle ?? "Our chart"))
+                    .multilineTextAlignment(.trailing)
+                    .labelsHidden()
+                    .onSubmit { saveChartName() }
+            }
             TextField("Wife's name", text: $wifeName)
                 .onSubmit { session.updateSettings(wifeName: wifeName) }
             TextField("Husband's name", text: $husbandName)
@@ -100,6 +125,10 @@ struct SettingsView: View {
                 Text("°F").tag(TemperatureUnit.fahrenheit)
                 Text("°C").tag(TemperatureUnit.celsius)
             }
+        } header: {
+            Text("Chart")
+        } footer: {
+            Text("Leave the chart name blank to call it \(session.chart?.defaultTitle ?? "Our chart"). Your spouse sees the same name.")
         }
         .disabled(!session.canEditChart)
     }

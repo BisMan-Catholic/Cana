@@ -32,7 +32,8 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **iCloud sync** across all of a couple's devices.
 - **Couple sharing.** The wife and husband each use their own iCloud account and share one chart read-write. Husbands are encouraged to chart from their wife's observations, and get their own daily reminder to ask her.
 - **Roles tied to iCloud accounts.** The chart records which iCloud account is the wife's and which is the husband's.
-- **Manage charts.** Started your own chart before tapping the link your spouse sent? Cana offers to merge it into the shared one. In **Settings › Manage Charts** you can also merge any chart into another or delete one. A day both charts have keeps every sign either of you recorded; where both recorded the same sign, the reading saved last is kept.
+- **Name your chart.** A chart is called after the wife ("Mary's chart") until you give it a name of your own in **Settings › Chart**. The name syncs to your spouse and is used in Settings, on PDFs and iCloud invitations, and in the iMessage app.
+- **Manage charts.** Started your own chart before tapping the link your spouse sent? Cana offers to merge it into the shared one. In **Settings › Manage Charts** you can also rename a chart, merge any chart into another or delete one. A day both charts have keeps every sign either of you recorded; where both recorded the same sign, the reading saved last is kept.
 - **Apple Health, wife's iPhone only.** Period, cervical mucus, basal temperature, ovulation and progesterone tests and intercourse are written to Health only from the wife's iPhone, including days her husband charted. The husband's devices never write, so his Health app never records a cycle. Every sample carries a sync identifier, so editing a day replaces it rather than duplicating it. Cana never reads from Health: App Store rules don't allow HealthKit data to be stored in iCloud.
 - **Providers.** Save each provider's name and email. Sending a cycle builds a PDF of the chart and opens an email to them with the PDF and CSV attached. Providers who use Cana can also get a read-only iCloud copy of just that cycle.
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Other apps' PDFs are read best-effort, with a preview before importing.
@@ -120,7 +121,7 @@ CI (**Build**) runs the rules tests on Linux and macOS, and builds all three app
 
 | Entity | What it holds | Where |
 | --- | --- | --- |
-| `CDChart` | Method, options, units, names, and which iCloud account is the wife's and the husband's | Owner's private store; shared read-write with the spouse |
+| `CDChart` | Name, method, options, units, people's names, and which iCloud account is the wife's and the husband's | Owner's private store; shared read-write with the spouse |
 | `CDDay` | One day's `DayEntry` as JSON | Under the chart |
 | `CDCycle` | A cycle's first day | Under the chart |
 | `CDProvider` | Provider name, email, practice | Under the chart |

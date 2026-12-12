@@ -26,11 +26,11 @@ extension CDChart {
             .sorted { ($0.name ?? "").localizedCaseInsensitiveCompare($1.name ?? "") == .orderedAscending }
     }
 
-    /// The wife's first name for headings ("Mary's chart"), or a neutral fallback.
-    var displayTitle: String {
-        if let name = wifeName, !name.isEmpty { return "\(name)'s chart" }
-        return "Our chart"
-    }
+    /// The chart's own name, or "Mary's chart" (or "Our chart") until it has one.
+    var displayTitle: String { ChartTitle.resolve(name: name, wifeName: wifeName) }
+
+    /// What the chart is called when it has no name of its own.
+    var defaultTitle: String { ChartTitle.defaultTitle(wifeName: wifeName) }
 }
 
 extension CDDay {
