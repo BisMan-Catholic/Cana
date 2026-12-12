@@ -20,7 +20,7 @@ struct CanaApp: App {
     var body: some Scene {
         WindowGroup {
             if let scene = ScreenshotMode.scene, scene.hasPrefix("messages") {
-                MessagesScreenshotView(expanded: scene == "messages-expanded")
+                MessagesScreenshotView(scene: scene)
                     .environment(session)
             } else {
                 RootView()

@@ -7,6 +7,9 @@ struct LogDayView: View {
     @Environment(\.dismiss) private var dismiss
 
     let initialDate: LocalDate
+    /// When set (the iMessage app), called instead of dismissing: with the saved day, or
+    /// nil when cancelled or cleared.
+    let onFinish: ((DayEntry?) -> Void)?
 
     @State private var date: Date = .now
     @State private var draft: DayEntry
@@ -17,8 +20,9 @@ struct LogDayView: View {
     @State private var userTouchedCycleToggle = false
     @State private var confirmDelete = false
 
-    init(date: LocalDate) {
+    init(date: LocalDate, onFinish: ((DayEntry?) -> Void)? = nil) {
         initialDate = date
+        self.onFinish = onFinish
         _draft = State(initialValue: DayEntry(date: date))
     }
 
@@ -70,13 +74,13 @@ struct LogDayView: View {
         .navigationTitle(draft.date.mediumLabel)
         .inlineNavigationTitle()
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { finish(nil) } }
             ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.bold() }
         }
         .confirmationDialog("Clear everything charted on this day?", isPresented: $confirmDelete) {
             Button("Clear day", role: .destructive) {
                 session.save(DayEntry(date: draft.date), startsCycle: false)
-                dismiss()
+                finish(nil)
             }
         }
         .onAppear {
@@ -305,6 +309,10 @@ struct LogDayView: View {
             entry.temperatureMinutes = nil
         }
         session.save(entry, startsCycle: startsCycle)
-        dismiss()
+        finish(entry)
+    }
+
+    private func finish(_ saved: DayEntry?) {
+        if let onFinish { onFinish(saved) } else { dismiss() }
     }
 }

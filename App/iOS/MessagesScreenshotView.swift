@@ -6,7 +6,9 @@ import SwiftUI
 /// extension shows) inside a Messages-style conversation, for App Store iMessage
 /// screenshots.
 struct MessagesScreenshotView: View {
-    let expanded: Bool
+    /// messages-compact, messages-expanded (choosing a cycle) or messages-chart (charting today).
+    let scene: String
+    private var expanded: Bool { scene != "messages-compact" }
     @Environment(ChartSession.self) private var session
     @State private var model = MessagesModel()
 
@@ -19,13 +21,14 @@ struct MessagesScreenshotView: View {
             .defaultScrollAnchor(.bottom)
             inputBar
             MessagesRootView(model: model)
-                .frame(height: expanded ? 520 : 200)
+                .frame(height: expanded ? 520 : 270)
                 .background(Color(.secondarySystemBackground))
         }
         .background(Color(.systemBackground))
         .onAppear {
             session.reload()
             model.style = expanded ? .expanded : .compact
+            if scene == "messages-chart" { model.chartingDate = session.today }
         }
     }
 

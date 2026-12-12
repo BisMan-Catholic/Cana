@@ -5,9 +5,10 @@ import SwiftUI
 import UIKit
 import os
 
-/// Cana's iMessage app. Sends a cycle into the conversation as a chart bubble, with the
-/// cycle's PDF attached (the same PDF "Send a cycle" emails, so Cana can import it exactly).
-/// It reads the same chart as the app: the stores live in the app group and sync over iCloud.
+/// Cana's iMessage app. Charts the day right in Messages and sends your spouse a bubble with
+/// what was observed, or sends a cycle as a chart bubble with the cycle's PDF attached (the
+/// same PDF "Send a cycle" emails, so Cana can import it exactly). It uses the same chart as
+/// the app: the stores live in the app group and sync over iCloud.
 final class MessagesViewController: MSMessagesAppViewController {
     private let model = MessagesModel()
 
@@ -35,7 +36,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     override func willBecomeActive(with conversation: MSConversation) {
         super.willBecomeActive(with: conversation)
         model.style = presentationStyle
-        model.selected = conversation.selectedMessage.flatMap(CycleBubblePayload.init(message:))
+        model.select(conversation.selectedMessage)
         model.session.reload()
         Task { await model.session.refreshIdentity() }
     }
@@ -43,12 +44,16 @@ final class MessagesViewController: MSMessagesAppViewController {
     override func didTransition(to presentationStyle: MSMessagesAppPresentationStyle) {
         super.didTransition(to: presentationStyle)
         model.style = presentationStyle
-        if presentationStyle == .compact { model.selected = nil }
+        if presentationStyle == .compact {
+            model.selected = nil
+            model.selectedDay = nil
+            model.chartingDate = nil
+        }
     }
 
     override func didSelect(_ message: MSMessage, conversation: MSConversation) {
         super.didSelect(message, conversation: conversation)
-        model.selected = CycleBubblePayload(message: message)
+        model.select(message)
     }
 }
 
@@ -96,6 +101,37 @@ struct CycleBubblePayload: Equatable {
     var method: ChartMethod? { ChartMethod(rawValue: methodRaw) }
 }
 
+/// What a day bubble carries: the charted day, so a spouse with Cana can open it.
+struct DayBubblePayload: Equatable {
+    var chartID: UUID?
+    var date: LocalDate
+
+    var url: URL {
+        var components = URLComponents()
+        components.scheme = "cana"
+        components.host = "day"
+        var items = [URLQueryItem(name: "date", value: date.description)]
+        if let chartID { items.append(URLQueryItem(name: "chart", value: chartID.uuidString)) }
+        components.queryItems = items
+        return components.url!
+    }
+
+    init(chartID: UUID?, date: LocalDate) {
+        self.chartID = chartID
+        self.date = date
+    }
+
+    init?(message: MSMessage) {
+        guard let url = message.url,
+              let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              components.scheme == "cana", components.host == "day",
+              let raw = components.queryItems?.first(where: { $0.name == "date" })?.value,
+              let date = LocalDate(string: raw) else { return nil }
+        self.date = date
+        chartID = components.queryItems?.first { $0.name == "chart" }?.value.flatMap(UUID.init(uuidString:))
+    }
+}
+
 @MainActor
 @Observable
 final class MessagesModel {
@@ -105,6 +141,9 @@ final class MessagesModel {
     let session: ChartSession
     var style: MSMessagesAppPresentationStyle = .compact
     var selected: CycleBubblePayload?
+    var selectedDay: DayBubblePayload?
+    /// The day being charted in the expanded view.
+    var chartingDate: LocalDate?
     var includePDF: Bool {
         didSet { ChartSession.defaults.set(includePDF, forKey: Self.includePDFKey) }
     }
@@ -134,6 +173,64 @@ final class MessagesModel {
     }
 
     func expand() { controller?.requestPresentationStyle(.expanded) }
+
+    func select(_ message: MSMessage?) {
+        selected = message.flatMap(CycleBubblePayload.init(message:))
+        selectedDay = message.flatMap(DayBubblePayload.init(message:))
+    }
+
+    /// The wife and husband can chart, unless the chart is view-only for this account.
+    var canChart: Bool { canSend && session.canEditChart }
+
+    /// Whether a received day bubble is on a chart this account can see.
+    func isOnThisChart(_ payload: DayBubblePayload) -> Bool {
+        guard let chart = session.chart else { return false }
+        return payload.chartID == nil || payload.chartID == chart.id
+    }
+
+    func startCharting(_ date: LocalDate? = nil) {
+        selected = nil
+        selectedDay = nil
+        chartingDate = date ?? session.today
+        expand()
+    }
+
+    /// From Log Day: put a bubble for the saved day in the message field.
+    func finishCharting(_ entry: DayEntry?) {
+        chartingDate = nil
+        if let entry, !entry.isEmpty { sendDay(entry.date) }
+        controller?.requestPresentationStyle(.compact)
+    }
+
+    /// Who charted, in the words the spouse will read.
+    private var chartedByLine: String {
+        session.role == .husband ? "Charted for \(session.wifeName)" : "\(session.wifeName) charted"
+    }
+
+    /// Puts a bubble for a charted day in the message field, ready to send.
+    func sendDay(_ date: LocalDate) {
+        guard canSend, let conversation = controller?.activeConversation,
+              let day = session.cycle(containing: date)?.interpretation.day(date) else { return }
+        let method = session.method, unit = session.unit
+
+        let renderer = ImageRenderer(content: DayBubbleCard(day: day, method: method, unit: unit,
+                                                            title: session.chart?.displayTitle ?? "Cana",
+                                                            isToday: date == session.today))
+        renderer.scale = 3
+        let layout = MSMessageTemplateLayout()
+        layout.image = renderer.uiImage
+        layout.caption = "\(chartedByLine) \(date == session.today ? "today" : date.mediumLabel)"
+        layout.subcaption = MessagesText.observations(day, method: method, unit: unit)
+        layout.trailingCaption = "Cycle day \(day.cycleDay)"
+
+        let message = MSMessage(session: MSSession())
+        message.layout = layout
+        message.url = DayBubblePayload(chartID: session.chart?.id, date: date).url
+        message.summaryText = "\(layout.caption ?? "Charted"): \(layout.subcaption ?? "")"
+        conversation.insert(message) { [log] error in
+            if let error { log.error("Insert failed: \(error.localizedDescription, privacy: .public)") }
+        }
+    }
 
     func printable(_ cycle: CycleRecord) -> PrintableCycle {
         PrintableCycle(session: session, cycle: cycle, providerName: nil)
