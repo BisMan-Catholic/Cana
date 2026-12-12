@@ -243,7 +243,7 @@ struct SettingsView: View {
         } header: {
             Text("Data")
         } footer: {
-            Text("Import Cana CSV or PDF files exactly, or CSV files from other apps. PDFs from other apps are read as best Cana can — check the preview.")
+            Text("Import Cana CSV or PDF files exactly, chart PDFs from the FertilityCare App, or CSV files from other apps. PDFs from other apps are read as best Cana can — check the preview.")
         }
     }
 }
