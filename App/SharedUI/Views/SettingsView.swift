@@ -29,8 +29,7 @@ struct SettingsView: View {
             #endif
             Section {
                 NavigationLink("About the methods") { LearnView() }
-                Link("Privacy Policy", destination: AppConfig.privacyPolicyURL)
-                Link("Support", destination: AppConfig.supportURL)
+                NavigationLink("About Cana") { AboutView() }
             } footer: {
                 Text("Cana is a charting tool and not a medical device. Phases, stamps and Peak suggestions follow each method's published rules; your certified instructor's reading comes first.")
             }
@@ -71,6 +70,7 @@ struct SettingsView: View {
         Section {
             LabeledContent("You are", value: session.role?.label ?? "—")
             LabeledContent("iCloud", value: session.iCloudAvailable ? "Signed in" : "Not available")
+            NavigationLink("iCloud Sync") { SyncStatusView() }
             if session.availableCharts.count > 1 {
                 Picker("Active chart", selection: Binding(
                     get: { session.chart?.objectID },
