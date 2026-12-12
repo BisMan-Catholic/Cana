@@ -27,6 +27,8 @@ struct SettingsView: View {
             #endif
             Section {
                 NavigationLink("About the methods") { LearnView() }
+                Link("Privacy Policy", destination: AppConfig.privacyPolicyURL)
+                Link("Support", destination: AppConfig.supportURL)
             } footer: {
                 Text("Cana is a charting tool and not a medical device. Phases, stamps and Peak suggestions follow each method's published rules; your certified instructor's reading comes first.")
             }

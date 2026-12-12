@@ -6,7 +6,7 @@ Cana doesn't collect, store or share any of your data with the developer or with
 
 **Where your data lives.** Your chart (observations, cycles, notes and the providers you add) is stored on your devices and in your own iCloud account through Apple's CloudKit. If you share your chart with your spouse, it's also available to their iCloud account. If you send a cycle to a provider, that cycle is shared with them by email and, if you choose, as a read-only copy in their iCloud account. If you send a cycle in Messages, the people in that conversation get a picture of the chart and, if you choose, the cycle's PDF. If you send a charted day, they get a picture of that day's observations. The developer has no access to any of it.
 
-**Apple Health.** If you turn it on, Cana saves your charted cycle to Apple Health from the wife's iPhone only. That includes period, cervical mucus, basal body temperature, ovulation and progesterone test results and sexual activity. Cana doesn't read any data from Apple Health. Health data is never used for advertising and is never shared with anyone.
+**Apple Health.** If you turn it on, Cana saves your charted cycle to Apple Health from the wife's iPhone only. That includes period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results and sexual activity. Cana doesn't read any data from Apple Health. Health data is never used for advertising and is never shared with anyone.
 
 **What the app accesses.**
 - **iCloud**, to sync your chart and share it with the people you choose.
