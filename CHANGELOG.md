@@ -6,6 +6,9 @@ All notable changes to Cana are documented here. The format follows
 
 ## [1.1.0] - Unreleased
 
+### Added
+- Import chart PDFs exported from the FertilityCare App in Settings › Import CSV or PDF. Each day's bleeding, Creighton code, intercourse and marked Peak come across, with each row of the chart as a cycle. The stamps in those PDFs are pictures, so Cana works out its own from the codes. Check the preview before importing
+
 ## [1.0.0] - 2026-12-12
 
 The first App Store release.
