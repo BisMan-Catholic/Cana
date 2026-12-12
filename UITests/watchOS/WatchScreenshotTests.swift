@@ -2,6 +2,13 @@ import XCTest
 
 /// Apple Watch App Store screenshots.
 final class WatchScreenshotTests: ScreenshotTestCase {
+    /// Runs first (tests run in name order). The first launch on a freshly booted Watch
+    /// simulator can time out. See `warmUp()`.
+    @MainActor
+    func test0WarmUp() {
+        warmUp(seconds: 30)
+    }
+
     @MainActor
     func testWatchScreenshots() {
         let app = launch()
