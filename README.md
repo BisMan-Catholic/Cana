@@ -18,7 +18,7 @@ Cana supports six methods, each charted in its own notation:
 
 | Method | Signs | Chart |
 | --- | --- | --- |
-| Creighton Model | Cervical mucus (standardized codes like `10KL x3`) | Red, green, white-baby, green-baby and yellow stamps; Peak and 1-2-3 count |
+| Creighton Model | Cervical mucus (standardized codes like `10KL x3`) | Red, green, white-baby, green-baby, yellow and yellow-baby stamps; Peak and 1-2-3 count |
 | Billings Ovulation Method | Mucus sensation | Stamps, Basic Infertile Pattern, Peak |
 | Couple to Couple League | Mucus + basal temperature (+ cervix) | CCL sympto-thermal rules, Day 5 / Doering rule |
 | Sympto-Thermal | Mucus + basal temperature (+ cervix) | Sensiplan-style double-check, minus-8 rule |
@@ -34,6 +34,7 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **Roles tied to iCloud accounts.** The chart records which iCloud account is the wife's and which is the husband's.
 - **Name your chart.** A chart is called after the wife ("Mary's chart") until you give it a name of your own in **Settings › Chart**. The name syncs to your spouse and is used in Settings, on PDFs and iCloud invitations, and in the iMessage app.
 - **Manage charts.** Started your own chart before tapping the link your spouse sent? Cana offers to merge it into the shared one. In **Settings › Manage Charts** you can also rename a chart, merge any chart into another or delete one. A day both charts have keeps every sign either of you recorded; where both recorded the same sign, the reading saved last is kept.
+- **Charted like paper.** Each day is a tall stamp with rounded corners, with the code, temperature and tests under it and an **I** for intercourse. A positive pregnancy test ends the cycle on that day, and the chart shows the pregnancy instead of months of blank days until the next cycle.
 - **iCloud Sync.** **Settings › iCloud Sync** shows whether iCloud is signed in and when your chart last set up, sent and received changes. If syncing or sharing fails, it shows what iCloud reported; a screenshot of it helps when asking for support.
 - **About Cana.** **Settings › About Cana** has the version, links to report a problem or suggest an idea, and the privacy policy.
 - **Apple Health, wife's iPhone only.** Period, cervical mucus, basal temperature, ovulation and progesterone tests and intercourse are written to Health only from the wife's iPhone, including days her husband charted. The husband's devices never write, so his Health app never records a cycle. Every sample carries a sync identifier, so editing a day replaces it rather than duplicating it. Cana never reads from Health: App Store rules don't allow HealthKit data to be stored in iCloud.

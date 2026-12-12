@@ -87,11 +87,55 @@ public struct CycleInput: Sendable, Hashable {
 
     public var length: Int? { nextStart.map { start.days(to: $0) } }
 
-    /// Last day to show: the day before the next cycle, else the later of today and the last entry.
+    /// The first positive pregnancy test in the cycle. The cycle ends on that day.
+    public var positivePregnancyTest: LocalDate? {
+        entries.values.filter { $0.date >= start && $0.pregnancyTest == .positive }.map(\.date).min()
+    }
+
+    /// Days this long without anything charted before the next cycle aren't shown as
+    /// blank days: the cycle ends at its last charted day, with a note of the gap.
+    public static let longGap = 40
+
+    /// Where the cycle stops being a normal cycle: a positive pregnancy test, or the last
+    /// charted day before a gap of `longGap` or more days. `nil` for a normal cycle.
+    public var interruption: CycleInterruption? {
+        if let test = positivePregnancyTest, nextStart.map({ test < $0 }) ?? true {
+            return CycleInterruption(kind: .pregnancy, lastDay: test, resumes: nextStart)
+        }
+        guard let nextStart else { return nil }
+        let lastEntry = entries.keys.filter { $0 >= start && $0 < nextStart }.max() ?? start
+        guard lastEntry.days(to: nextStart) > Self.longGap else { return nil }
+        return CycleInterruption(kind: .notCharted, lastDay: lastEntry, resumes: nextStart)
+    }
+
+    /// Last day to show: a positive pregnancy test or the last day before a long gap, else
+    /// the day before the next cycle, else the later of today and the last entry.
     public func lastDay(today: LocalDate) -> LocalDate {
+        if let interruption { return interruption.lastDay }
         if let nextStart { return nextStart.adding(days: -1) }
         let lastEntry = entries.keys.filter { $0 >= start }.max() ?? start
         return max(start, max(lastEntry, today))
+    }
+}
+
+/// Why a cycle stops early: a pregnancy, or a long stretch without charting.
+public struct CycleInterruption: Sendable, Hashable {
+    public enum Kind: Sendable, Hashable { case pregnancy, notCharted }
+    public var kind: Kind
+    /// The last day shown in the cycle: the positive test, or the last charted day.
+    public var lastDay: LocalDate
+    /// The next cycle's first day, once charting starts again.
+    public var resumes: LocalDate?
+
+    /// Days between the last day shown and the next cycle.
+    public var gapDays: Int? { resumes.map { lastDay.days(to: $0) - 1 } }
+
+    /// "Positive pregnancy test" or "Not charted", with the gap: "Positive pregnancy
+    /// test · next cycle 412 days later".
+    public var label: String {
+        let title = kind == .pregnancy ? "Positive pregnancy test" : "Not charted"
+        guard let gapDays else { return title }
+        return "\(title) · next cycle \(gapDays + 1) days later"
     }
 }
 

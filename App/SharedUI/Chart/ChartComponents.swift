@@ -33,7 +33,8 @@ struct DayColumn: View {
             Text(day.date.shortLabel)
                 .font(.system(size: 9 * scale))
                 .foregroundStyle(.secondary)
-            StampView(day: day, usesStamps: method.usesStamps, size: 28 * scale)
+            StampView(day: day, usesStamps: method.usesStamps, size: 28 * scale,
+                      centerText: method == .marquette ? day.entry?.monitor?.letter : nil)
             Text(Notation.mucus(day.entry, method: method))
                 .font(.system(size: 9 * scale, weight: .medium))
                 .multilineTextAlignment(.center)
@@ -43,15 +44,17 @@ struct DayColumn: View {
             Text(Notation.temperature(day.entry, unit: unit))
                 .font(.system(size: 9 * scale).monospacedDigit())
                 .frame(height: 11 * scale)
-            Text(Notation.hormones(day.entry))
+            Text(Notation.hormones(day.entry, includeMonitor: method != .marquette))
                 .font(.system(size: 8 * scale, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .frame(height: 10 * scale)
-            Image(systemName: "heart.fill")
-                .font(.system(size: 8 * scale))
-                .foregroundStyle(Theme.coral)
+            // Intercourse is charted as an I, as on a paper chart.
+            Text("I")
+                .font(.system(size: 10 * scale, weight: .bold, design: .serif))
                 .opacity(day.entry?.intercourse == true ? 1 : 0)
+                .accessibilityLabel("Intercourse")
+                .accessibilityHidden(day.entry?.intercourse != true)
         }
         .frame(width: width)
         .padding(.vertical, 4 * scale)
@@ -122,14 +125,15 @@ struct TemperatureChartView: View {
     }
 }
 
-/// Legend explaining stamps or phase colors.
+/// Legend explaining stamps or phase colors, Peak and the intercourse mark.
 struct ChartLegend: View {
     let method: ChartMethod
 
     var body: some View {
         let items: [(Color, String, Bool)] = method.usesStamps
-            ? [(Theme.stampRed, "Bleeding", false), (Theme.stampGreen, "Dry", false), (.white, "Mucus", true),
-               (Theme.stampGreen, "Dry, fertile", true), (Theme.stampYellow, "Infertile pattern", false)]
+            ? [(Theme.stampRed, "Bleeding", false), (Theme.stampGreen, "Dry", false),
+               (.white, "White baby: mucus", true), (Theme.stampGreen, "Green baby: dry, fertile", true),
+               (Theme.stampYellow, "Yellow: infertile pattern", false), (Theme.stampYellow, "Yellow baby", true)]
             : [(Theme.stampRed, "Menses", false), (Theme.stampGreen.opacity(0.75), "Before fertile", false),
                (.white, "Fertile", false), (Theme.stampGreen, "After fertile", false)]
         ViewThatFits {
@@ -144,20 +148,66 @@ struct ChartLegend: View {
         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
             HStack(spacing: 4) {
                 ZStack {
-                    Circle().fill(item.0)
-                    Circle().strokeBorder(Color.secondary.opacity(0.4), lineWidth: 0.5)
+                    let shape = RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    shape.fill(item.0)
+                    shape.strokeBorder(Color.secondary.opacity(0.4), lineWidth: 0.5)
                     if item.2 {
-                        Image(systemName: "figure.child").font(.system(size: 7, weight: .bold))
-                            .foregroundStyle(item.0 == .white ? Color.black : Color.white)
+                        BabyShape()
+                            .fill(item.0 == .white || item.0 == Theme.stampYellow ? Color.black : Color.white)
+                            .frame(width: 7, height: 10)
                     }
                 }
-                .frame(width: 14, height: 14)
+                .frame(width: 11, height: 15)
                 Text(item.1)
             }
         }
         HStack(spacing: 4) {
             Text("P").font(.caption.weight(.heavy))
             Text("Peak, 1-2-3 count")
+        }
+        HStack(spacing: 4) {
+            Text("I").font(.system(.caption, design: .serif).weight(.bold))
+            Text("Intercourse")
+        }
+    }
+}
+
+/// Shown after a cycle's last day when it ended with a positive pregnancy test or before a
+/// long stretch without charting, instead of months of blank days.
+struct InterruptionMarker: View {
+    let interruption: CycleInterruption
+    var compact = false
+
+    private var isPregnancy: Bool { interruption.kind == .pregnancy }
+
+    var body: some View {
+        if compact {
+            Label(interruption.label, systemImage: isPregnancy ? "figure.and.child.holdinghands" : "ellipsis")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(isPregnancy ? Theme.teal : .secondary)
+        } else {
+            VStack(spacing: 6) {
+                Image(systemName: isPregnancy ? "figure.and.child.holdinghands" : "ellipsis")
+                    .font(.title3)
+                Text(isPregnancy ? "Positive pregnancy test" : "Not charted")
+                    .font(.caption.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                Text(interruption.lastDay.mediumLabel).font(.caption2)
+                if let gap = interruption.gapDays {
+                    Text("Next cycle \(gap + 1) days later")
+                        .font(.caption2)
+                        .multilineTextAlignment(.center)
+                }
+            }
+            .foregroundStyle(isPregnancy ? Theme.teal : .secondary)
+            .padding(8)
+            .frame(width: 96, height: 150)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .foregroundStyle(isPregnancy ? Theme.teal.opacity(0.6) : Color.secondary.opacity(0.5))
+            )
+            .accessibilityElement(children: .combine)
         }
     }
 }

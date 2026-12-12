@@ -63,17 +63,18 @@ struct StampCircle: View {
     var size: CGFloat
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
         ZStack {
-            Circle().fill(fill)
-            Circle().strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
+            shape.fill(fill)
+            shape.strokeBorder(Color.secondary.opacity(0.5), lineWidth: 1)
             if display.usesStamps, display.stamp?.hasBaby == true, display.peakLabel == nil {
-                Image(systemName: "figure.child").font(.system(size: size * 0.45, weight: .semibold)).foregroundStyle(fg)
+                BabyShape().fill(fg).frame(width: size * 0.6, height: size * 0.6 * StampView.aspect)
             }
             if let p = display.peakLabel {
-                Text(p).font(.system(size: size * 0.5, weight: .heavy, design: .rounded)).foregroundStyle(fg)
+                Text(p).font(.system(size: size * 0.55, weight: .heavy, design: .rounded)).foregroundStyle(fg)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: size, height: size * StampView.aspect)
     }
 
     private var fill: Color {
@@ -115,7 +116,7 @@ struct CanaWidgetView: View {
         default:
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    StampCircle(display: d, size: 44)
+                    StampCircle(display: d, size: 38)
                     Spacer()
                     Text(d.method).font(.caption2).foregroundStyle(.secondary)
                 }

@@ -58,10 +58,14 @@ struct LogDayView: View {
             Section {
                 Toggle("Intercourse", isOn: $draft.intercourse)
                 Toggle("Mark as Peak day", isOn: $draft.markedPeak)
+                Picker("Pregnancy test", selection: $draft.pregnancyTest) {
+                    Text("—").tag(TestResult?.none)
+                    ForEach(TestResult.allCases) { Text($0.label).tag(Optional($0)) }
+                }
                 TextField("Note", text: Binding(get: { draft.note ?? "" }, set: { draft.note = $0.isEmpty ? nil : $0 }), axis: .vertical)
                     .lineLimit(1...4)
             } footer: {
-                Text("Marking the Peak overrides the Peak Cana suggests for this cycle.")
+                Text("Marking the Peak overrides the Peak Cana suggests for this cycle. A positive pregnancy test ends the cycle on this day; the chart shows the pregnancy until the next cycle starts.")
             }
 
             if session.entries[draft.date] != nil {

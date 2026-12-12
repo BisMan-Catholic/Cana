@@ -10,8 +10,15 @@ All notable changes to Cana are documented here. The format follows
 - Import chart PDFs exported from the FertilityCare App in Settings › Import CSV or PDF. Each day's bleeding, Creighton code, intercourse and marked Peak come across, with each row of the chart as a cycle. The stamps in those PDFs are pictures, so Cana works out its own from the codes. Check the preview before importing. If Cana can't make out a chart's layout, it says so and imports nothing
 - Settings › iCloud Sync shows whether iCloud is signed in and the latest setup, import and export result for your own chart and the one shared with you, with what iCloud reported if something failed
 - Settings › About Cana shows the version and build, this device's iCloud and system, and links to the guide, what's new, reporting a problem, rating Cana, telling a friend, the privacy policy and the source code
+- Mark a pregnancy test in Log Day. A positive test ends the cycle on that day, and the chart and Cycles show "Positive pregnancy test" with how long until the next cycle, instead of months of blank days
+- The Marquette monitor reading (L, H or P) shows on each day's stamp
 
 ### Changed
+- Each day's stamp is a tall card with rounded corners, like the stickers on a paper chart, for every method
+- Creighton and Billings baby stamps show a baby instead of a stick figure, and the legend lists white, green and yellow baby stamps
+- Intercourse is charted with an I, as on a paper chart, instead of a heart
+- A cycle followed by more than 40 days without charting ends at its last charted day with a "Not charted" note, and isn't counted in the cycle lengths the rules use. Imported charts with a long break, such as during a pregnancy, no longer show one very long cycle
+- CSV exports have a pregnancy_test column
 - The privacy policy and support links moved from Settings into About Cana
 - Replace in Import now also replaces the cycle starts already charted within the file's dates, so importing a chart again clears out starts it doesn't have
 

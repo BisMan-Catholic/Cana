@@ -39,7 +39,7 @@ public enum ChartCSV {
         "colors", "consistency", "frequency", "mucus_quality", "temperature_c", "temperature_f",
         "temperature_time", "temperature_excluded", "monitor", "lh_strip", "pdg_strip",
         "lh_level", "e3g_level", "pdg_level", "cervix_position", "cervix_firmness", "cervix_opening",
-        "intercourse", "peak", "note",
+        "intercourse", "peak", "pregnancy_test", "note",
     ]
 
     // MARK: Export
@@ -75,6 +75,7 @@ public enum ChartCSV {
                 e.cervix?.opening?.rawValue ?? "",
                 e.intercourse ? "yes" : "",
                 e.markedPeak ? "yes" : "",
+                e.pregnancyTest?.rawValue ?? "",
                 e.note ?? "",
             ]
             lines.append(row.map(escape).joined(separator: ","))
@@ -163,6 +164,7 @@ public enum ChartCSV {
         "cervix_opening": ["cervixopening", "opening"],
         "intercourse": ["intercourse", "sex", "ic", "i", "relations", "sexualactivity"],
         "peak": ["peak", "peakday", "markedpeak"],
+        "pregnancy_test": ["pregnancytest", "pregnancy", "hpt", "pregnancytestresult"],
         "note": ["note", "notes", "comment", "comments"],
     ]
 
@@ -237,6 +239,7 @@ public enum ChartCSV {
             if !cervix.isEmpty { e.cervix = cervix }
             if let i = v("intercourse") { e.intercourse = isYes(i) }
             if let p = v("peak") { e.markedPeak = isYes(p) }
+            if let t = v("pregnancy_test") { e.pregnancyTest = parseTest(t) }
             if let n = v("note") { e.note = n }
             if let c = v("cycle_start"), isYes(c) { starts.append(date) }
 

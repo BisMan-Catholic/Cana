@@ -87,10 +87,16 @@ struct ChartScreen: View {
                                 .buttonStyle(.plain)
                                 .id(day.date)
                             }
+                            if let interruption = cycle.input.interruption {
+                                InterruptionMarker(interruption: interruption).id("interruption")
+                            }
                         }
                         .padding(.horizontal)
                     }
-                    .onAppear { if let last = cycle.days.last?.date { proxy.scrollTo(last, anchor: .trailing) } }
+                    .onAppear {
+                        if cycle.input.interruption != nil { proxy.scrollTo("interruption", anchor: .trailing) }
+                        else if let last = cycle.days.last?.date { proxy.scrollTo(last, anchor: .trailing) }
+                    }
                 }
 
                 if showTemps {
@@ -155,6 +161,10 @@ struct CyclesView: View {
                                        description: Text("Cycles appear here once you mark the first day of a period."))
             }
             ForEach(session.cycles.reversed()) { cycle in
+                // Newest first, so a pregnancy shows between the cycle it ended and the next one.
+                if let interruption = cycle.input.interruption {
+                    InterruptionMarker(interruption: interruption, compact: true)
+                }
                 NavigationLink(value: cycle.start) {
                     CycleRow(cycle: cycle, method: session.method)
                 }
@@ -176,7 +186,7 @@ struct CycleRow: View {
             HStack {
                 Text(cycle.start.longLabel).font(.headline)
                 Spacer()
-                Text(cycle.length.map { "\($0) days" } ?? "Current")
+                Text(lengthText)
                     .font(.subheadline)
                     .foregroundStyle(cycle.isCurrent ? Theme.teal : .secondary)
             }
@@ -190,5 +200,13 @@ struct CycleRow: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private var lengthText: String {
+        if let interruption = cycle.input.interruption {
+            let charted = cycle.start.days(to: interruption.lastDay) + 1
+            return interruption.kind == .pregnancy ? "Pregnancy at day \(charted)" : "\(charted) days charted"
+        }
+        return cycle.length.map { "\($0) days" } ?? "Current"
     }
 }

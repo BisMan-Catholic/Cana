@@ -48,7 +48,8 @@ public enum ChartInterpreter {
         for input in inputs {
             let interp = interpret(input, method: method, options: options, history: Array(history.suffix(12)), today: today)
             out.append((input: input, interpretation: interp))
-            if let length = input.length {
+            // A cycle ended by a pregnancy or a long gap says nothing about cycle lengths.
+            if let length = input.length, input.interruption == nil {
                 history.append(interp.summarized(length: length))
             }
         }

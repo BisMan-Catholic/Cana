@@ -29,6 +29,8 @@ extension DayEntry {
         if cervix?.isEmpty ?? true { result.cervix = other.cervix }
         result.intercourse = intercourse || other.intercourse
         result.markedPeak = markedPeak || other.markedPeak
+        result.pregnancyTest = pregnancyTest == .positive || other.pregnancyTest == .positive
+            ? .positive : (pregnancyTest ?? other.pregnancyTest)
         result.note = Self.combine(note, other.note)
         return result
     }
