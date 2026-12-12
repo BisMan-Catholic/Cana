@@ -160,3 +160,84 @@ func fcDate(_ month: Int, _ day: Int, _ year: Int = 2030) -> LocalDate {
     #expect(r.entries.count == 1)
     #expect(r.warnings.count == 2)
 }
+
+// MARK: - Words from character positions
+
+extension FakeFertilityCarePage {
+    /// The page as PDFKit hands it over: one character at a time, in no
+    /// particular order, with no spaces between grid cells, and with boxes
+    /// taller than the letters. Dates with two-digit months and days fill
+    /// their columns, so neighbouring dates nearly touch.
+    var characters: [PageCharacter] {
+        var all: [PageCharacter] = []
+        for word in words {
+            let widths = word.text.map { character -> Double in
+                if character == "/" { return 1.45 }
+                return character.isNumber ? 2.85 : 3.0
+            }
+            var x = word.midX - widths.reduce(0, +) / 2
+            for (character, width) in zip(word.text, widths) {
+                all.append(PageCharacter(
+                    String(character), x: x, y: word.y - word.height * 0.3,
+                    width: width, height: word.height * 1.6
+                ))
+                x += width
+            }
+        }
+        // A fixed shuffle, so the order the characters come in doesn't matter.
+        return all.enumerated()
+            .sorted { ($0.offset * 7919) % 104_729 < ($1.offset * 7919) % 104_729 }
+            .map(\.element)
+    }
+}
+
+@Test func fertilityCareReadsWordsBuiltFromCharacters() throws {
+    var page = FakeFertilityCarePage()
+    page.row(0, start: fcDate(11, 25), days: [
+        ["M"], ["H"], ["L", "0AD"], ["VL", "0AD"], ["0AD"], ["6C", "x1"],
+        ["8C/K", "Lx1", "I"], ["10KL", "x3"], ["10", "C/KL", "x2"], ["?"], ["0AD", "I"],
+    ], peak: 8)
+    page.row(1, start: fcDate(12, 20), days: [["H"], ["M"], ["L"], ["0AD"], ["10DL", "x1"]])
+
+    let fromWords = FertilityCareImporter.parse([page.words])
+    let fromCharacters = try FertilityCareImporter.read([PageWord.words(from: page.characters)])
+
+    #expect(fromWords.entries.count == 15)
+    #expect(fromCharacters.entries == fromWords.entries)
+    #expect(fromCharacters.cycleStarts == [fcDate(11, 25), fcDate(12, 20)])
+    #expect(fromCharacters.warnings == fromWords.warnings)
+    #expect(fromCharacters.entries.first { $0.date == fcDate(12, 3) }?.markedPeak == true)
+    #expect(fromCharacters.entries.first { $0.date == fcDate(12, 1) }?.mucus?.creightonCode == "8C/KL x1")
+}
+
+@Test func pageWordsSplitDatesThatTouch() {
+    func characters(_ text: String) -> [PageCharacter] {
+        text.enumerated().map { i, c in PageCharacter(String(c), x: Double(i) * 2.5, y: 0, width: 2.5, height: 6) }
+    }
+    #expect(PageWord.words(from: characters("11/22/3011/23/30")).map(\.text) == ["11/22/30", "11/23/30"])
+    #expect(PageWord.words(from: characters("1/2/3012/31/30")).map(\.text) == ["1/2/30", "12/31/30"])
+    // Not wholly dates, so left alone.
+    #expect(PageWord.words(from: characters("10C/KL")).map(\.text) == ["10C/KL"])
+    #expect(PageWord.words(from: characters("11/22/30x1")).map(\.text) == ["11/22/30x1"])
+    #expect(PageWord.words(from: characters("11/22/30")).map(\.text) == ["11/22/30"])
+    // Blank characters and ones with no box are dropped.
+    let blank = [PageCharacter(" ", x: 0, y: 0, width: 2, height: 6), PageCharacter("A", x: 5, y: 0, width: 0, height: 0)]
+    #expect(PageWord.words(from: blank).isEmpty)
+}
+
+@Test func fertilityCareRefusesAJumbledLayout() {
+    // Cells and dates run together, as the text of a PDF can come out when
+    // it's read without regard to position.
+    var page = FakeFertilityCarePage()
+    page.row(0, start: fcDate(4, 1), days: [
+        ["M"], ["0ADx28K"], ["6Cx1/2/30"], ["8KLx38/2"], ["0AD6PC"], ["2/30x2"],
+    ])
+    #expect(FertilityCareImporter.recognizes([page.words]))
+    #expect(throws: FertilityCareImportError.self) {
+        try FertilityCareImporter.read([page.words])
+    }
+
+    var good = FakeFertilityCarePage()
+    good.row(0, start: fcDate(4, 1), days: [["M"], ["0AD"], ["6C", "x1"]])
+    #expect((try? FertilityCareImporter.read([good.words]))?.entries.count == 3)
+}

@@ -9,54 +9,28 @@ enum PDFWords {
         (0..<document.pageCount).compactMap { document.page(at: $0) }.map(words(on:))
     }
 
+    /// Reads every character with its box, then leaves it to CanaKit to put
+    /// them into words by position. The page's `string` isn't used: it can
+    /// hold spaces and line breaks PDFKit adds, so its indexes don't line up
+    /// with the characters, and it often has no space between grid cells.
     static func words(on page: PDFPage) -> [PageWord] {
-        guard let string = page.string, !string.isEmpty else { return [] }
-        let text = string as NSString
         let box = page.bounds(for: .mediaBox)
-        var words: [PageWord] = []
-        var current = ""
-        var rect = CGRect.null
-
-        func flush() {
-            if !current.isEmpty, !rect.isNull {
-                words.append(PageWord(
-                    current,
-                    x: Double(rect.minX - box.minX),
-                    y: Double(box.maxY - rect.maxY),
-                    width: Double(rect.width),
-                    height: Double(rect.height)
-                ))
-            }
-            current = ""
-            rect = .null
+        var characters: [PageCharacter] = []
+        characters.reserveCapacity(page.numberOfCharacters)
+        for index in 0..<page.numberOfCharacters {
+            guard let selection = page.selection(for: NSRange(location: index, length: 1)),
+                  let text = selection.string, !text.isEmpty else { continue }
+            var bounds = selection.bounds(for: page)
+            if bounds.isEmpty { bounds = page.characterBounds(at: index) }
+            guard !bounds.isEmpty else { continue }
+            characters.append(PageCharacter(
+                text,
+                x: Double(bounds.minX - box.minX),
+                y: Double(box.maxY - bounds.maxY),
+                width: Double(bounds.width),
+                height: Double(bounds.height)
+            ))
         }
-
-        var index = 0
-        while index < text.length {
-            let range = text.rangeOfComposedCharacterSequence(at: index)
-            index = range.location + range.length
-            let character = text.substring(with: range)
-            if character.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                flush()
-                continue
-            }
-            let bounds = page.characterBounds(at: range.location)
-            if bounds.isEmpty {
-                current += character
-                continue
-            }
-            if !rect.isNull {
-                // A new word starts on another line, after a gap, or back to the left.
-                let sameLine = abs(bounds.midY - rect.midY) < max(bounds.height, rect.height) / 2
-                let gap = bounds.minX - rect.maxX
-                if !sameLine || gap > bounds.height * 0.2 || gap < -bounds.height {
-                    flush()
-                }
-            }
-            current += character
-            rect = rect.isNull ? bounds : rect.union(bounds)
-        }
-        flush()
-        return words
+        return PageWord.words(from: characters)
     }
 }
