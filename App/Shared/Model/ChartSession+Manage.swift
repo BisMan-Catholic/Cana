@@ -87,6 +87,32 @@ extension ChartSession {
         return result
     }
 
+    // MARK: - Naming
+
+    /// Whether this account can rename `chart` (not a view-only copy).
+    func canRename(_ chart: CDChart) -> Bool { persistence.canEdit(chart) }
+
+    /// Gives `chart` its own name. A blank name goes back to the default title
+    /// ("Mary's chart"). The name syncs to every device and the spouse's.
+    func renameChart(_ chart: CDChart, to newName: String) {
+        guard persistence.canEdit(chart) else { return }
+        let cleaned = ChartTitle.clean(newName)
+        guard cleaned != chart.name else { return }
+        chart.name = cleaned
+        persistence.save()
+        reload()
+        Task { await updateShareTitle(of: chart) }
+    }
+
+    /// Keeps the title of the iCloud invitation in step with the chart's name.
+    /// Only the owner can change it, so a spouse's rename leaves it as it was.
+    private func updateShareTitle(of chart: CDChart) async {
+        guard !persistence.isInMemory, !persistence.isFromSharedStore(chart),
+              let store = persistence.privateStore, let share = persistence.share(for: chart) else { return }
+        share[CKShare.SystemFieldKey.title] = "Cana — \(chart.displayTitle)" as CKRecordValue
+        _ = try? await persistence.container.persistUpdatedShare(share, in: store)
+    }
+
     // MARK: - Deleting
 
     /// Deletes this account's own chart (for both spouses if it's shared), or
@@ -215,9 +241,11 @@ extension ChartSession {
         }
     }
 
-    /// Fills in names and which iCloud account is the wife's or husband's where
-    /// `target` doesn't have them yet, so whoever started `source` keeps their role.
+    /// Fills in the chart's name, people's names and which iCloud account is the
+    /// wife's or husband's where `target` doesn't have them yet, so whoever
+    /// started `source` keeps their role.
     private func mergePeople(from source: CDChart, into target: CDChart) {
+        if ChartTitle.clean(target.name) == nil, let name = ChartTitle.clean(source.name) { target.name = name }
         if target.wifeName?.isEmpty ?? true, let name = source.wifeName, !name.isEmpty { target.wifeName = name }
         if target.husbandName?.isEmpty ?? true, let name = source.husbandName, !name.isEmpty { target.husbandName = name }
         if target.wifeRecordName == nil, let wife = source.wifeRecordName, wife != target.husbandRecordName {

@@ -367,3 +367,26 @@ let highTemps: [Double?] = [36.6, 36.7, 36.7, 36.8, 36.7, 36.8, 36.7, 36.8]
     #expect(CycleBuilder.mergedStarts(target: [], source: [d(1)]) == [d(1)])
     #expect(CycleBuilder.mergedStarts(target: [d(1)], source: []) == [d(1)])
 }
+
+// MARK: - Chart title
+
+@Test func chartTitleUsesItsOwnName() {
+    #expect(ChartTitle.resolve(name: "Our NFP chart", wifeName: "Mary") == "Our NFP chart")
+    #expect(ChartTitle.resolve(name: "  Postpartum 2026  ", wifeName: "Mary") == "Postpartum 2026")
+}
+
+@Test func chartTitleFallsBackToTheDefault() {
+    #expect(ChartTitle.resolve(name: nil, wifeName: "Mary") == "Mary's chart")
+    #expect(ChartTitle.resolve(name: "   ", wifeName: "Mary") == "Mary's chart")
+    #expect(ChartTitle.resolve(name: "", wifeName: " ") == "Our chart")
+    #expect(ChartTitle.resolve(name: nil, wifeName: nil) == "Our chart")
+    #expect(ChartTitle.defaultTitle(wifeName: " Mary ") == "Mary's chart")
+}
+
+@Test func chartTitleCleansWhatWasTyped() {
+    #expect(ChartTitle.clean(nil) == nil)
+    #expect(ChartTitle.clean(" \n ") == nil)
+    #expect(ChartTitle.clean(" Ours ") == "Ours")
+    let long = String(repeating: "a", count: ChartTitle.maxLength + 20)
+    #expect(ChartTitle.clean(long)?.count == ChartTitle.maxLength)
+}

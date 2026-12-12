@@ -2,12 +2,14 @@ import CanaKit
 import CoreData
 import SwiftUI
 
-/// Every chart this account can open: switch between them, merge one into
-/// another, or delete (or leave) one.
+/// Every chart this account can open: switch between them, rename one, merge
+/// one into another, or delete (or leave) one.
 struct ManageChartsView: View {
     @Environment(ChartSession.self) private var session
     @State private var merging: CDChart?
     @State private var removing: CDChart?
+    @State private var renaming: CDChart?
+    @State private var newName = ""
     @State private var working = false
     @State private var errorText: String?
 
@@ -37,6 +39,13 @@ struct ManageChartsView: View {
             Button("Cancel", role: .cancel) {}
         } message: { chart in
             Text(removeMessage(chart))
+        }
+        .alert("Rename Chart", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { chart in
+            TextField("Chart name", text: $newName, prompt: Text(chart.defaultTitle))
+            Button("Save") { session.renameChart(chart, to: newName) }
+            Button("Cancel", role: .cancel) {}
+        } message: { chart in
+            Text("Leave it blank to call it \(chart.defaultTitle). Your spouse sees the same name.")
         }
         .alert("Couldn't remove the chart", isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })) {
             Button("OK", role: .cancel) {}
@@ -68,6 +77,12 @@ struct ManageChartsView: View {
             Menu {
                 if !isActive {
                     Button("Use This Chart", systemImage: "checkmark.circle") { session.selectChart(chart) }
+                }
+                if session.canRename(chart) {
+                    Button("Rename…", systemImage: "pencil") {
+                        newName = chart.name ?? ""
+                        renaming = chart
+                    }
                 }
                 if !others.isEmpty {
                     Button("Merge Into Another Chart…", systemImage: "arrow.triangle.merge") { merging = chart }
