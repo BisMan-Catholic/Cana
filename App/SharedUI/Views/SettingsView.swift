@@ -260,6 +260,15 @@ struct ImportView: View {
     @State private var overwrite = false
     @State private var importedCount: Int?
 
+    /// "Replace 3 days already charted", or with the cycle starts that
+    /// replacing would remove from these dates.
+    private func replaceLabel(days: Int, starts: Int) -> String {
+        var parts: [String] = []
+        if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+        if starts > 0 { parts.append(starts == 1 ? "1 cycle start" : "\(starts) cycle starts") }
+        return "Replace \(parts.joined(separator: " and ")) already charted"
+    }
+
     var body: some View {
         Form {
             if let result {
@@ -272,8 +281,9 @@ struct ImportView: View {
                     }
                     LabeledContent("Cycle starts", value: "\(result.cycleStarts.count)")
                     let clashes = result.entries.filter { session.entries[$0.date] != nil }.count
-                    if clashes > 0 {
-                        Toggle("Replace \(clashes) days already charted", isOn: $overwrite)
+                    let replacedStarts = session.startsReplaced(by: result).count
+                    if clashes > 0 || replacedStarts > 0 {
+                        Toggle(replaceLabel(days: clashes, starts: replacedStarts), isOn: $overwrite)
                     }
                 }
                 if !result.warnings.isEmpty {
