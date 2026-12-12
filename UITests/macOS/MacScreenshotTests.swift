@@ -6,8 +6,6 @@ final class MacScreenshotTests: ScreenshotTestCase {
     @MainActor
     func testMacScreenshots() {
         let app = launch()
-        let window = app.windows.firstMatch
-        _ = window.waitForExistence(timeout: 10)
 
         snap("mac-01-Today", of: app, after: app.staticTexts["Cycle day 18"], window: true)
 
