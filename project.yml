@@ -258,6 +258,7 @@ targets:
         excludes: ["Health/**"]
       - path: App/SharedUI/Chart/ChartComponents.swift
       - path: App/SharedUI/Export/ChartPDF.swift
+      - path: App/SharedUI/Export/PDFWords.swift
       - path: App/SharedUI/Support/Platform.swift
       - path: App/SharedUI/Views/LogDayView.swift
       - path: App/Resources/Assets.xcassets
