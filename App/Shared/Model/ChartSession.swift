@@ -53,6 +53,8 @@ final class ChartSession {
     var cycles: [CycleRecord] = []
     var today: LocalDate = .today()
     var hasLoaded = false
+    /// Set when this account has its own chart and one a spouse shared with it.
+    var duplicateSuggestion: DuplicateChartSuggestion?
 
     var myRecordName: String? {
         didSet { Self.defaults.set(myRecordName, forKey: Keys.recordName) }
@@ -79,6 +81,7 @@ final class ChartSession {
         static let recordName = "cana.iCloudRecordName"
         static let localRole = "cana.localRole"
         static let activeChart = "cana.activeChartID"
+        static let keptBothCharts = "cana.keptBothCharts"
     }
 
     init(persistence: PersistenceController = .shared) {
@@ -181,6 +184,7 @@ final class ChartSession {
         let charts = (try? context.fetch(chartRequest)) ?? []
         availableCharts = charts
         chart = pickChart(from: charts)
+        duplicateSuggestion = findDuplicateCharts(in: charts)
 
         let snapshotRequest: NSFetchRequest<CDCycleSnapshot> = CDCycleSnapshot.fetchRequest()
         snapshotRequest.sortDescriptors = [NSSortDescriptor(key: "createdAt", ascending: false)]
