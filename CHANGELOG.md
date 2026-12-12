@@ -23,6 +23,7 @@ All notable changes to Cana are documented here. The format follows
 - Replace in Import now also replaces the cycle starts already charted within the file's dates, so importing a chart again clears out starts it doesn't have
 
 ### Fixed
+- Cycles longer than about 33 days no longer push their row past the edges of the Cycles list, cutting off the date and Peak day. Each row's stamps shrink just enough to fit
 - iCloud sync and sharing on iOS 26 and later: CloudKit rejected uploads with "To use one time links, you must have the 'com.apple.developer.icloud-extended-share-access' entitlement", so changes on one device didn't reach the other. Settings › iCloud Sync showed it as a failed Private Export
 
 ## [1.0.0] - 2026-12-12

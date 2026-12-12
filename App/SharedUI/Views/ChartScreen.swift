@@ -193,11 +193,7 @@ struct CycleRow: View {
             if let peak = cycle.interpretation.peakDay, let cd = cycle.interpretation.cycleDay(of: peak) {
                 Text("Peak: cycle day \(cd)").font(.subheadline).foregroundStyle(.secondary)
             }
-            HStack(spacing: 2) {
-                ForEach(cycle.days.prefix(40)) { day in
-                    StampView(day: day, usesStamps: method.usesStamps, size: 8)
-                }
-            }
+            CycleStrip(days: Array(cycle.days.prefix(40)), usesStamps: method.usesStamps)
         }
         .padding(.vertical, 4)
     }
@@ -208,5 +204,35 @@ struct CycleRow: View {
             return interruption.kind == .pregnancy ? "Pregnancy at day \(charted)" : "\(charted) days charted"
         }
         return cycle.length.map { "\($0) days" } ?? "Current"
+    }
+}
+
+/// A cycle's days as a row of small stamps, shrunk only as much as it takes to
+/// fit the row, so a long cycle never pushes the row wider than the screen.
+private struct CycleStrip: View {
+    let days: [DayInterpretation]
+    let usesStamps: Bool
+
+    private static let fullSize: CGFloat = 8
+    private static let spacing: CGFloat = 2
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = stampSize(for: proxy.size.width)
+            HStack(spacing: Self.spacing) {
+                ForEach(days) { day in
+                    StampView(day: day, usesStamps: usesStamps, size: size)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .frame(height: Self.fullSize * StampView.aspect)
+    }
+
+    private func stampSize(for width: CGFloat) -> CGFloat {
+        guard !days.isEmpty, width > 0 else { return Self.fullSize }
+        let count = CGFloat(days.count)
+        let fitting = (width - Self.spacing * (count - 1)) / count
+        return max(1, min(Self.fullSize, fitting))
     }
 }
