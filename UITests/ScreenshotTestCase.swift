@@ -7,8 +7,11 @@ class ScreenshotTestCase: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// Launches the app in screenshot mode. With `reuse`, an app that is still running
+    /// with the same arguments (left by `warmUp(quit: false)`) is brought to the front
+    /// instead of being quit and launched again.
     @MainActor
-    func launch(method: String? = nil, scene: String? = nil) -> XCUIApplication {
+    func launch(method: String? = nil, scene: String? = nil, reuse: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-screenshots"]
             + (method.map { ["-screenshotMethod", $0] } ?? [])
@@ -18,7 +21,11 @@ class ScreenshotTestCase: XCTestCase {
         // can otherwise come up with no window at all.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         #endif
-        app.launch()
+        if reuse, app.state != .notRunning, app.state != .unknown {
+            app.activate()
+        } else {
+            app.launch()
+        }
         #if os(macOS)
         if !app.windows.firstMatch.waitForExistence(timeout: 10) {
             app.activate()
@@ -32,13 +39,15 @@ class ScreenshotTestCase: XCTestCase {
     /// Launches once without querying, for a test named `test0WarmUp` (tests run in name
     /// order). The first launch on a fresh simulator can time out, or keep the app too busy
     /// to quit, and the screenshot tests launch again anyway, so a problem here doesn't
-    /// fail the run.
+    /// fail the run. With `quit: false` the app is left running for `launch(reuse: true)`:
+    /// on the Watch simulator a quit that fails here also makes the next `launch()` fail,
+    /// because `launch()` has to quit the running app first.
     @MainActor
-    func warmUp(seconds: UInt32 = 20) {
+    func warmUp(seconds: UInt32 = 20, quit: Bool = true) {
         XCTExpectFailure("The first launch on a fresh simulator can be slow", strict: false)
         let app = launch()
         sleep(seconds)
-        app.terminate()
+        if quit { app.terminate() }
     }
 
     /// Taps a tab, sidebar item or button with this label, whichever exists.
