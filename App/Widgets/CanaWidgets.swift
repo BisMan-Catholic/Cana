@@ -149,6 +149,38 @@ struct WidgetTodayHeader: View {
     }
 }
 
+/// When the current cycle started and its Peak, under the cycle in the tall widget.
+struct WidgetCycleSummary: View {
+    let days: [WidgetDay]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 24) {
+            if let started { fact("Cycle started", started) }
+            fact("Peak", peak.map { "Day \($0)" } ?? "Not yet")
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.semibold))
+        }
+    }
+
+    /// The date of cycle day 1, such as "Dec 1", counted back from the oldest day saved.
+    private var started: String? {
+        guard let first = days.first, let date = LocalDate(string: first.dateRaw) else { return nil }
+        let dayOne = date.adding(days: 1 - first.cycleDay)
+        return dayOne.date().formatted(.dateTime.month(.abbreviated).day())
+    }
+
+    /// The cycle day of the most recent Peak marked this cycle.
+    private var peak: Int? {
+        days.last(where: { $0.peakLabel == "P" })?.cycleDay
+    }
+}
+
 struct CanaWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: CanaEntry
@@ -202,6 +234,20 @@ struct CanaWidgetView: View {
                 Divider()
                 cycleGrid(columns: 18, rows: 3, size: 26)
                 Spacer(minLength: 0)
+            }
+            .privacySensitive()
+        case .systemExtraLargePortrait:
+            // The tall card (a full Home Screen page on iPhone): the cycle so far in rows
+            // like a paper chart, then when it started and its Peak.
+            VStack(alignment: .leading, spacing: 12) {
+                WidgetTodayHeader(display: d, stampSize: 44)
+                Divider()
+                cycleGrid(columns: 9, rows: 5, size: 22)
+                Spacer(minLength: 0)
+                if !days.isEmpty {
+                    Divider()
+                    WidgetCycleSummary(days: days)
+                }
             }
             .privacySensitive()
         default:
@@ -271,6 +317,7 @@ struct CanaTodayWidget: Widget {
         .configurationDisplayName("Today")
         .description("Cycle day and today's stamp or phase. Larger sizes show this week or the whole cycle.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+                            .systemExtraLargePortrait,
                             .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
