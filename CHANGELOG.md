@@ -12,6 +12,7 @@ All notable changes to Cana are documented here. The format follows
 - Settings › About Cana shows the version and build, this device's iCloud and system, and links to the guide, what's new, reporting a problem, rating Cana, telling a friend, the privacy policy and the source code
 - Mark a pregnancy test in Log Day. A positive test ends the cycle on that day, and the chart and Cycles show "Positive pregnancy test" with how long until the next cycle, instead of months of blank days
 - The Marquette monitor reading (L, H or P) shows on each day's stamp
+- Medium, large and extra large (iPad) widgets: medium shows today and the last week, large and extra large show the cycle so far with each day's stamp, code and intercourse
 
 ### Changed
 - Each day's stamp is a tall card with rounded corners, like the stickers on a paper chart, for every method

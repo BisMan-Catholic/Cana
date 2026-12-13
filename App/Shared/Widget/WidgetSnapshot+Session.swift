@@ -14,7 +14,17 @@ extension WidgetSnapshot {
             methodName: session.method.shortName,
             usesStamps: session.method.usesStamps,
             dateRaw: session.today.description,
-            updated: .now
+            updated: .now,
+            days: session.currentCycle?.interpretation.days
+                .filter { $0.date <= session.today }
+                .suffix(54)
+                .map { day in
+                    WidgetDay(dateRaw: day.date.description, cycleDay: day.cycleDay,
+                              stampRaw: day.stamp?.rawValue, phaseRaw: day.phase.rawValue,
+                              peakLabel: day.peakMark?.label,
+                              code: Notation.mucus(day.entry, method: session.method),
+                              intercourse: day.entry?.intercourse == true)
+                }
         )
         // Skip rewriting when only the timestamp would change.
         if var old = load() {
