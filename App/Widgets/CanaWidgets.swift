@@ -32,13 +32,20 @@ struct WidgetDisplay {
     let peakLabel: String?
     let usesStamps: Bool
     let method: String
+    /// Today has nothing charted and this person can chart it, so today's stamp shows
+    /// a plus that opens today's entry.
+    let offersCharting: Bool
+    /// Tapping today's stamp opens today's entry.
+    let opensToday: Bool
 
     init(_ s: WidgetSnapshot?) {
         guard let s else {
             cycleDay = nil; headline = "Open Cana to start"; stamp = nil; phase = .unknown
             peakLabel = nil; usesStamps = true; method = "Cana"
+            offersCharting = false; opensToday = false
             return
         }
+        opensToday = s.canEdit ?? true
         let saved = LocalDate(string: s.dateRaw)
         let offset = saved.map { $0.days(to: .today()) } ?? 0
         cycleDay = s.cycleDay.map { $0 + max(0, offset) }
@@ -55,6 +62,7 @@ struct WidgetDisplay {
             stamp = nil; phase = .unknown; peakLabel = nil
             headline = "Not charted yet"
         }
+        offersCharting = opensToday && stamp == nil && phase == .unknown && peakLabel == nil
     }
 }
 
@@ -66,10 +74,12 @@ struct WidgetStamp: View {
     let peakLabel: String?
     let usesStamps: Bool
     var size: CGFloat
+    var showsPlus = false
 
     init(display: WidgetDisplay, size: CGFloat) {
         stamp = display.stamp; phase = display.phase; peakLabel = display.peakLabel
         usesStamps = display.usesStamps; self.size = size
+        showsPlus = display.offersCharting
     }
 
     init(day: WidgetDay, usesStamps: Bool, size: CGFloat) {
@@ -91,6 +101,12 @@ struct WidgetStamp: View {
             }
             if let peakLabel {
                 Text(peakLabel).font(.system(size: size * 0.55, weight: .heavy, design: .rounded)).foregroundStyle(fg)
+            }
+            if showsPlus {
+                Image(systemName: "plus")
+                    .font(.system(size: size * 0.5, weight: .semibold))
+                    .foregroundStyle(Theme.teal)
+                    .accessibilityLabel("Chart today")
             }
         }
         .frame(width: size, height: size * StampView.aspect)
@@ -131,6 +147,20 @@ struct WidgetDayColumn: View {
     }
 }
 
+/// Today's stamp, opening today's entry in Cana when tapped (medium and larger widgets).
+struct WidgetTodayStamp: View {
+    let display: WidgetDisplay
+    var size: CGFloat
+
+    var body: some View {
+        if display.opensToday {
+            Link(destination: WidgetSnapshot.logTodayURL) { WidgetStamp(display: display, size: size) }
+        } else {
+            WidgetStamp(display: display, size: size)
+        }
+    }
+}
+
 /// Today's stamp with the cycle day and what today is.
 struct WidgetTodayHeader: View {
     let display: WidgetDisplay
@@ -138,7 +168,7 @@ struct WidgetTodayHeader: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            WidgetStamp(display: display, size: stampSize)
+            WidgetTodayStamp(display: display, size: stampSize)
             VStack(alignment: .leading, spacing: 2) {
                 Text(display.cycleDay.map { "Cycle day \($0)" } ?? "No cycle yet").font(.headline)
                 Text(display.headline).font(.subheadline).foregroundStyle(Theme.teal)
@@ -211,7 +241,7 @@ struct CanaWidgetView: View {
             // Today on the left, the last week on the right.
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    WidgetStamp(display: d, size: 38)
+                    WidgetTodayStamp(display: d, size: 38)
                     Spacer(minLength: 0)
                     if let cd = d.cycleDay { Text("Cycle day \(cd)").font(.headline) }
                     Text(d.headline).font(.subheadline).foregroundStyle(Theme.teal).lineLimit(2)
@@ -264,6 +294,8 @@ struct CanaWidgetView: View {
                 Text(d.headline).font(.subheadline).foregroundStyle(Theme.teal)
             }
             .privacySensitive()
+            // A small widget is one tap target: open today's entry while today is blank.
+            .widgetURL(d.offersCharting ? WidgetSnapshot.logTodayURL : nil)
         }
     }
 }

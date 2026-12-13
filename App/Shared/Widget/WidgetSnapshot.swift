@@ -16,6 +16,12 @@ struct WidgetSnapshot: Codable, Equatable {
     /// The current cycle's days up to today, oldest first, for the medium, large and
     /// extra large widgets. `nil` in snapshots saved before 1.1.
     var days: [WidgetDay]?
+    /// Whether this person can chart days, so the widgets offer a button to chart today.
+    /// `nil` in snapshots saved before it was added, which counts as yes.
+    var canEdit: Bool?
+
+    /// Opens today's entry in the app, from the plus on the widgets' today stamp.
+    static let logTodayURL = URL(string: "cana://log-today")!
 
     static var appGroup: String { AppConfig.appGroupID }
     static let key = "widgetSnapshot"
@@ -45,7 +51,8 @@ struct WidgetSnapshot: Codable, Equatable {
             }
             return WidgetDay(dateRaw: "", cycleDay: n, stampRaw: stamp, phaseRaw: nil, peakLabel: nil,
                              code: code, intercourse: n == 7)
-        }
+        },
+        canEdit: true
     )
 }
 

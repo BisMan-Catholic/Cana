@@ -14,6 +14,7 @@ All notable changes to Cana are documented here. The format follows
 - The Marquette monitor reading (L, H or P) shows on each day's stamp
 - Medium, large and extra large (iPad) widgets: medium shows today and the last week, large and extra large show the cycle so far with each day's stamp, code and intercourse
 - A tall extra large widget, a full Home Screen page on iPhone: the cycle so far with each day's stamp, code and intercourse, plus when the cycle started and its Peak
+- A plus on the widgets' today stamp while today isn't charted. Tap it to open today's entry in Cana. In medium and larger widgets, tapping today's stamp opens today's entry even once it's charted
 
 ### Changed
 - Each day's stamp is a tall card with rounded corners, like the stickers on a paper chart, for every method
