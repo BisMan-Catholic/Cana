@@ -24,7 +24,8 @@ extension WidgetSnapshot {
                               peakLabel: day.peakMark?.label,
                               code: Notation.mucus(day.entry, method: session.method),
                               intercourse: day.entry?.intercourse == true)
-                }
+                },
+            canEdit: session.canEditChart
         )
         // Skip rewriting when only the timestamp would change.
         if var old = load() {
