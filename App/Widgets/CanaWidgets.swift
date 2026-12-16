@@ -218,6 +218,8 @@ struct CanaWidgetView: View {
     var body: some View {
         let d = WidgetDisplay(entry.snapshot)
         switch family {
+        #if os(iOS)
+        // Lock Screen widgets: iPhone and iPad only.
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
@@ -237,6 +239,7 @@ struct CanaWidgetView: View {
         case .accessoryInline:
             Text(d.cycleDay.map { "CD \($0) · \(d.headline)" } ?? "Cana")
                 .privacySensitive()
+        #endif
         case .systemMedium:
             // Today on the left, the last week on the right.
             HStack(alignment: .center, spacing: 12) {
@@ -267,7 +270,8 @@ struct CanaWidgetView: View {
             }
             .privacySensitive()
         case .systemExtraLargePortrait:
-            // The tall card (a full Home Screen page on iPhone): the cycle so far in rows
+            // The tall card (a full Home Screen page on iPhone, a tall card on the Mac
+            // desktop): the cycle so far in rows
             // like a paper chart, then when it started and its Peak.
             VStack(alignment: .leading, spacing: 12) {
                 WidgetTodayHeader(display: d, stampSize: 44)
@@ -348,10 +352,18 @@ struct CanaTodayWidget: Widget {
         }
         .configurationDisplayName("Today")
         .description("Cycle day and today's stamp or phase. Larger sizes show this week or the whole cycle.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
-                            .systemExtraLargePortrait,
-                            .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies(Self.families)
     }
+
+    #if os(macOS)
+    /// The Mac's desktop and Notification Center sizes. Macs have no Lock Screen widgets.
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge,
+                                           .systemExtraLarge, .systemExtraLargePortrait]
+    #else
+    static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+                                           .systemExtraLargePortrait,
+                                           .accessoryCircular, .accessoryRectangular, .accessoryInline]
+    #endif
 }
 
 @main
