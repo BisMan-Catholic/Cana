@@ -22,6 +22,9 @@ struct CanaMacApp: App {
             RootView()
                 .environment(session)
                 .frame(minWidth: 760, minHeight: 560)
+                // A widget link (the plus on today's stamp) goes to the open window
+                // instead of opening a second one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
