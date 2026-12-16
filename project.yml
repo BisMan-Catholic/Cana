@@ -266,6 +266,9 @@ targets:
     platform: macOS
     sources:
       - path: App/Widgets
+        # XcodeGen writes the iOS widgets' Info.plist and entitlements here. Copied into
+        # the Mac widgets as resources, that unexpanded Info.plist fails App Store upload.
+        excludes: ["Info.plist", "*.entitlements"]
       - path: App/Shared/Widget/WidgetSnapshot.swift
       - path: App/Shared/Theme/Theme.swift
       - path: App/Shared/AppConfig.swift
