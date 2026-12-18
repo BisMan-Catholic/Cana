@@ -366,9 +366,24 @@ struct CanaTodayWidget: Widget {
     #endif
 }
 
+/// One tap to chart today, from Control Center, the Lock Screen or the Action button
+/// (and the Mac's Control Center and menu bar). Opens today's entry in Cana.
+struct ChartTodayControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "CanaChartToday") {
+            ControlWidgetButton(action: ChartTodayIntent()) {
+                Label("Chart Today", systemImage: "plus.circle")
+            }
+        }
+        .displayName("Chart Today")
+        .description("Opens today's entry in Cana.")
+    }
+}
+
 @main
 struct CanaWidgetBundle: WidgetBundle {
     var body: some Widget {
         CanaTodayWidget()
+        ChartTodayControl()
     }
 }
