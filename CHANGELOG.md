@@ -18,6 +18,7 @@ All notable changes to Cana are documented here. The format follows
 - Temperatures from Apple Health. Turn on Settings › Apple Health › Show temperatures from Apple Health on the wife's iPhone or iPad, and each day's entry lists the temperatures your thermometer or its app saved to Health that day, the first basal temperature of the morning first. Tap one to fill in the temperature and the time. Only the reading you pick is saved, and Cana doesn't save it back to Health a second time
 - A Chart Today control that opens today's entry in one tap. Add it to Control Center or the Lock Screen, or set it as the Action button's control, on iPhone and iPad, or add it to Control Center or the menu bar on the Mac. People who can only view the chart just get Cana opened
 - Widgets on the Mac, from the Mac app itself: small, medium, large, extra large and tall, for the desktop and Notification Center. Adding a Cana widget on the Mac no longer goes through iPhone Mirroring, and the plus on today's stamp opens today's entry in the Mac app
+- Watch face widgets on Apple Watch: the cycle day and today's stamp in the corner, circular and rectangular spots and the Smart Stack, and the cycle day and phase in the line at the top of the face. The Watch app keeps them up to date. On faces that tint everything one color, the stamp takes the face's color, and the rectangular and top-line widgets still say the phase in words
 
 ### Changed
 - Each day's stamp is a tall card with rounded corners, like the stickers on a paper chart, for every method

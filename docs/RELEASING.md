@@ -13,14 +13,14 @@ Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
 
 In **Certificates, Identifiers & Profiles**:
 
-1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
+1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.watchkitapp.widgets`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
    - Enable **iCloud (CloudKit)**, **Push Notifications**, **HealthKit** and **App Groups** on the app.
-   - Enable **iCloud** and **Push Notifications** on the Watch app.
+   - Enable **iCloud**, **Push Notifications** and **App Groups** on the Watch app, and **App Groups** on the Watch face widgets (`.watchkitapp.widgets`).
    - Enable **App Groups** on the widgets. The iPhone and Mac widgets share this one App ID, as the iPhone and Mac apps share theirs.
    - Enable **iCloud (CloudKit)** and **App Groups** on the iMessage app.
    - Automatic signing can create the IDs, but it's clearer to create them yourself.
 2. **iCloud container:** `ICLOUD_CONTAINER_ID`. Assign it to the app, the Watch app and the iMessage app.
-3. **App group:** `APP_GROUP_ID`. Assign it to the app, the widgets and the iMessage app. On iPhone and iPad the chart's stores live in the app group, so the iMessage app reads the same chart. On the Mac, the app hands the widgets what to show through it.
+3. **App group:** `APP_GROUP_ID`. Assign it to the app, the widgets, the iMessage app, the Watch app and the Watch face widgets. On iPhone and iPad the chart's stores live in the app group, so the iMessage app reads the same chart. On the Mac and Apple Watch, the app hands the widgets what to show through it.
 
 ### 2. App Store Connect app
 

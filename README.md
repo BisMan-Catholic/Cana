@@ -41,7 +41,7 @@ Phases, stamps and Peak are **suggestions** from each method's published rules. 
 - **Temperatures from Apple Health.** If your thermometer or its app saves to Health, turn on **Settings › Apple Health › Show temperatures from Apple Health** on the wife's iPhone or iPad. Each day's entry then lists that day's readings, the first basal temperature of the morning first, and tapping one fills in the temperature and the time it was taken. Only the reading you pick is saved, as part of your chart, and Cana doesn't save it back to Health a second time. Temperatures Cana saved itself, and Apple Watch's wrist temperature, aren't listed.
 - **Providers.** Save each provider's name and email. Sending a cycle builds a PDF of the chart and opens an email to them with the PDF and CSV attached. Providers who use Cana can also get a read-only iCloud copy of just that cycle.
 - **Import / export.** Cana CSV and PDF files import exactly (the PDF carries its data inside). CSVs from other apps are matched by column names like Flow, BBT, CM, OPK. Chart PDFs exported from the FertilityCare App import with each day's bleeding, Creighton code, intercourse and marked Peak, one cycle per row (Cana works out its own stamps). Other apps' PDFs are read best-effort, with a preview before importing.
-- **Apple Watch:** today's status and quick logging. **Widgets:** in every size. Small shows the cycle day and today's stamp, medium adds the last week, large and extra large (iPad) show the cycle so far with each day's code, the tall extra large size adds when the cycle started and its Peak, and the Lock Screen widgets show the cycle day. While today isn't charted, today's stamp shows a plus that opens today's entry. The Mac app has its own desktop and Notification Center widgets in the same sizes (Lock Screen ones aside), so they don't need your iPhone. Hidden when the device is locked. **Chart Today control:** add it to Control Center or the Lock Screen, or set it as the Action button's control (or put it in the Mac's Control Center or menu bar), and one tap opens today's entry.
+- **Apple Watch:** today's status and quick logging. **Widgets:** in every size. Small shows the cycle day and today's stamp, medium adds the last week, large and extra large (iPad) show the cycle so far with each day's code, the tall extra large size adds when the cycle started and its Peak, and the Lock Screen widgets show the cycle day. While today isn't charted, today's stamp shows a plus that opens today's entry. The Mac app has its own desktop and Notification Center widgets in the same sizes (Lock Screen ones aside), so they don't need your iPhone. On Apple Watch, Watch face widgets show the cycle day and today's stamp in a corner, circular or rectangular spot and in the Smart Stack, and the cycle day and phase in the line at the top of the face. Hidden when the device is locked. **Chart Today control:** add it to Control Center or the Lock Screen, or set it as the Action button's control (or put it in the Mac's Control Center or menu bar), and one tap opens today's entry.
 - **iMessage app:** chart the day right in Messages, and your spouse gets a bubble with what was observed. You can also send the current cycle, or any past one, as a chart bubble with the cycle's PDF attached. A spouse who taps a bubble sees that day or cycle from the shared chart. Days charted in Messages on the wife's iPhone are saved to Apple Health the next time Cana opens or refreshes in the background.
 
 ## Getting started
@@ -78,7 +78,7 @@ Found a bug or have an idea? [Open an issue](https://github.com/BisMan-Catholic/
 App/
   Shared/       Core Data + CloudKit stack, session/roles, Health sync, theme   (iOS, macOS, watchOS)
   SharedUI/     SwiftUI screens, PDF export, email, iCloud sharing UI          (iOS, macOS)
-  iOS/ macOS/ watchOS/ Widgets/ Messages/   app entry points (Widgets/ builds the iPhone and the Mac widgets)
+  iOS/ macOS/ watchOS/ Widgets/ Messages/   app entry points (Widgets/ builds the iPhone, Mac and Watch face widgets)
   Resources/    asset catalog (icons, logo), privacy manifest
 Packages/CanaKit/   method rules, notation, CSV — plain Swift with unit tests
 UITests/            App Store screenshot tests (iPhone, iPad, Watch, Mac)
@@ -105,7 +105,7 @@ DEVELOPMENT_TEAM = YOUR_TEAM_ID
 
 #### One-time Apple Developer setup
 
-1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp`, the `.widgets` extension (used by both the iPhone and Mac widgets) and the `.messages` iMessage app.
+1. Register the App IDs the project uses (see `project.yml`): the app, the `.watchkitapp`, the `.widgets` extension (used by both the iPhone and Mac widgets), the `.watchkitapp.widgets` Watch face widgets and the `.messages` iMessage app.
 2. Create the iCloud container `iCloud.<bundle id>` and the app group `group.<bundle id>`, and enable iCloud (CloudKit), Push Notifications, HealthKit and App Groups on the App IDs.
 3. Create the CloudKit schema with `scripts/setup-cloudkit-schema.sh`, then deploy it to Production. See [docs/RELEASING.md](docs/RELEASING.md).
 
