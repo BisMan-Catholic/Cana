@@ -16,6 +16,7 @@ All notable changes to Cana are documented here. The format follows
 - A tall extra large widget, a full Home Screen page on iPhone: the cycle so far with each day's stamp, code and intercourse, plus when the cycle started and its Peak
 - A plus on the widgets' today stamp while today isn't charted. Tap it to open today's entry in Cana. In medium and larger widgets, tapping today's stamp opens today's entry even once it's charted
 - Temperatures from Apple Health. Turn on Settings › Apple Health › Show temperatures from Apple Health on the wife's iPhone or iPad, and each day's entry lists the temperatures your thermometer or its app saved to Health that day, the first basal temperature of the morning first. Tap one to fill in the temperature and the time. Only the reading you pick is saved, and Cana doesn't save it back to Health a second time
+- A Chart Today control that opens today's entry in one tap. Add it to Control Center or the Lock Screen, or set it as the Action button's control, on iPhone and iPad, or add it to Control Center or the menu bar on the Mac. People who can only view the chart just get Cana opened
 - Widgets on the Mac, from the Mac app itself: small, medium, large, extra large and tall, for the desktop and Notification Center. Adding a Cana widget on the Mac no longer goes through iPhone Mirroring, and the plus on today's stamp opens today's entry in the Mac app
 - Watch face widgets on Apple Watch: the cycle day and today's stamp in the corner, circular and rectangular spots and the Smart Stack, and the cycle day and phase in the line at the top of the face. The Watch app keeps them up to date. On faces that tint everything one color, the stamp takes the face's color, and the rectangular and top-line widgets still say the phase in words
 
@@ -27,6 +28,7 @@ All notable changes to Cana are documented here. The format follows
 - CSV exports have a pregnancy_test column
 - The privacy policy and support links moved from Settings into About Cana
 - Replace in Import now also replaces the cycle starts already charted within the file's dates, so importing a chart again clears out starts it doesn't have
+- The daily reminder stays quiet on days that are already charted, by either spouse. It still comes on days that aren't, at the time set in Settings › Reminders
 
 ### Fixed
 - Cycles longer than about 33 days no longer push their row past the edges of the Cycles list, cutting off the date and Peak day. Each row's stamps shrink just enough to fit

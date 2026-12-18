@@ -212,10 +212,10 @@ struct SettingsView: View {
         } header: {
             Text("Reminders")
         } footer: {
-            Text(session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations." : "A nudge to chart before bed.")
+            Text(session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations, skipped on days already charted." : "A nudge to chart before bed, skipped on days already charted.")
         }
-        .onChange(of: remindersOn) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
-        .onChange(of: reminderMinutes) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
+        .onChange(of: remindersOn) { _, _ in ReminderService.refresh(from: session, force: true) }
+        .onChange(of: reminderMinutes) { _, _ in ReminderService.refresh(from: session, force: true) }
     }
 
     #if DEBUG
