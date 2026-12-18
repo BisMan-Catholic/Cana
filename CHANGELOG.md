@@ -26,6 +26,7 @@ All notable changes to Cana are documented here. The format follows
 - CSV exports have a pregnancy_test column
 - The privacy policy and support links moved from Settings into About Cana
 - Replace in Import now also replaces the cycle starts already charted within the file's dates, so importing a chart again clears out starts it doesn't have
+- The daily reminder stays quiet on days that are already charted, by either spouse. It still comes on days that aren't, at the time set in Settings › Reminders
 
 ### Fixed
 - Cycles longer than about 33 days no longer push their row past the edges of the Cycles list, cutting off the date and Peak day. Each row's stamps shrink just enough to fit

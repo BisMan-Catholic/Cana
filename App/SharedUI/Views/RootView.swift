@@ -21,7 +21,7 @@ struct RootView: View {
         }
         .tint(Theme.teal)
         .task(id: session.role) {
-            await ReminderService.update(for: session.role, wifeName: session.wifeName)
+            ReminderService.refresh(from: session)
         }
         .onOpenURL { url in
             guard url == WidgetSnapshot.logTodayURL else { return }
