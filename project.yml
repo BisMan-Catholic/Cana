@@ -189,6 +189,8 @@ targets:
     platform: watchOS
     sources:
       - path: App/Shared
+        # The Chart Today control is for iPhone, iPad and Mac.
+        excludes: ["Widget/ChartTodayIntent.swift"]
       - path: App/watchOS
       - path: App/Resources/Assets.xcassets
       - path: App/Resources/PrivacyInfo.xcprivacy
@@ -228,6 +230,8 @@ targets:
     sources:
       - path: App/Widgets
       - path: App/Shared/Widget/WidgetSnapshot.swift
+      # The Chart Today control's intent; the app has it too, and runs it.
+      - path: App/Shared/Widget/ChartTodayIntent.swift
       - path: App/Shared/Theme/Theme.swift
       - path: App/Shared/AppConfig.swift
       - path: App/Resources/Assets.xcassets
@@ -270,6 +274,8 @@ targets:
         # the Mac widgets as resources, that unexpanded Info.plist fails App Store upload.
         excludes: ["Info.plist", "*.entitlements"]
       - path: App/Shared/Widget/WidgetSnapshot.swift
+      # The Chart Today control's intent; the app has it too, and runs it.
+      - path: App/Shared/Widget/ChartTodayIntent.swift
       - path: App/Shared/Theme/Theme.swift
       - path: App/Shared/AppConfig.swift
       - path: App/Resources/Assets.xcassets
@@ -309,7 +315,7 @@ targets:
     sources:
       - path: App/Messages
       - path: App/Shared
-        excludes: ["Health/**"]
+        excludes: ["Health/**", "Widget/ChartTodayIntent.swift"]
       - path: App/SharedUI/Chart/ChartComponents.swift
       - path: App/SharedUI/Export/ChartPDF.swift
       - path: App/SharedUI/Export/PDFWords.swift
