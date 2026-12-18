@@ -15,7 +15,8 @@ import os
 ///   next time her iPhone syncs (in the background, or when Cana opens).
 /// - Every sample carries a sync identifier, so editing a day replaces its
 ///   samples instead of adding more.
-/// - Cana never reads from Health, so nothing from HealthKit reaches iCloud.
+/// - A temperature the wife picked from another app's reading in Health (see
+///   `HealthReader`) isn't saved again, so Health doesn't show it twice.
 @MainActor
 final class HealthSync {
     static let shared = HealthSync()
@@ -59,8 +60,8 @@ final class HealthSync {
     }
 
     static var writeTypes: Set<HKSampleType> { Set(Kind.allCases.map(\.sampleType)) }
-    /// Write-only on purpose: App Store guideline 5.1.3(ii) doesn't allow data read
-    /// from HealthKit to be stored in iCloud, and the chart syncs through iCloud.
+    /// Asks to save only. Reading temperatures is asked for separately, when the
+    /// wife turns on temperatures from Apple Health (`HealthReader`).
     func requestAuthorization() async throws {
         try await store.requestAuthorization(toShare: Self.writeTypes, read: [])
     }
@@ -105,7 +106,12 @@ final class HealthSync {
             let signature = "\(record.revision)|\(isStart)|\(inMenses)"
             if ledger[key]?.signature == signature { continue }
 
-            let planned = samples(for: entry, dayID: key, isStart: isStart, inMenses: inMenses)
+            var planned = samples(for: entry, dayID: key, isStart: isStart, inMenses: inMenses)
+            if let bbt = planned.first(where: { $0.kind == .bbt }),
+               let celsius = entry.temperatureCelsius,
+               await isAlreadyInHealth(celsius: celsius, at: bbt.sample.startDate) {
+                planned.removeAll { $0.kind == .bbt }
+            }
             let kinds = planned.map(\.kind.rawValue)
             let removed = Set(ledger[key]?.kinds ?? []).subtracting(kinds)
             do {
@@ -208,6 +214,16 @@ final class HealthSync {
                 start: taken, end: taken, metadata: metadata(.bbt))))
         }
         return out
+    }
+
+    /// Whether another app already saved this temperature to Health: the wife picked
+    /// its reading for the chart. Without read access nothing is found, and Cana
+    /// saves the temperature as before.
+    private func isAlreadyInHealth(celsius: Double, at date: Date) async -> Bool {
+        guard UserDefaults.standard.bool(forKey: HealthReader.enabledKey) else { return false }
+        let nearby = await HealthReader.readings(
+            in: store, from: date.addingTimeInterval(-180), to: date.addingTimeInterval(180))
+        return nearby.contains { HealthTemperatures.matches(celsius: celsius, at: date, reading: $0) }
     }
 
     private func delete(_ kind: Kind, dayID: String) async {

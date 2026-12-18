@@ -146,6 +146,17 @@ final class ChartSession {
         #endif
     }
 
+    /// Temperatures from Apple Health are offered to the wife's account only, on her
+    /// iPhone or iPad: the husband's Health holds his own readings.
+    var canReadHealthTemperatures: Bool {
+        guard role == .wife else { return false }
+        #if os(iOS) && !CANA_MESSAGES
+        return HealthReader.isSupportedDevice
+        #else
+        return false
+        #endif
+    }
+
     /// Roles another account already holds, so onboarding can hide them.
     var takenRoles: Set<ChartRole> {
         guard let chart else { return [] }
