@@ -128,7 +128,7 @@ targets:
         UIBackgroundModes: [remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [$(APP_BUNDLE_ID).healthsync]
         NSHealthUpdateUsageDescription: "Cana saves the cycle you chart to Apple Health: period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results, and sexual activity."
-        NSHealthShareUsageDescription: Cana doesn't read your Health data. It only saves the cycle you chart to Apple Health.
+        NSHealthShareUsageDescription: "If you turn it on, Cana reads basal body temperature and body temperature so you can pick a reading for the day you're charting. Only the reading you pick is saved, as part of your chart."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)

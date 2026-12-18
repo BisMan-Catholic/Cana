@@ -64,9 +64,12 @@ xcodebuild build-for-testing -project Cana.xcodeproj -scheme CanaWatch \
 - Roles: wife, husband, solo (a woman charting for herself, who can add her
   husband later) and provider. Roles are tied to iCloud accounts. The husband
   is encouraged to chart for his wife, in every method.
-- Apple Health: write only, and only from the wife's iPhone (including days
-  her husband charted). Never read from Health, and never put Health data in
-  iCloud.
+- Apple Health: writes only from the wife's iPhone (including days her
+  husband charted). The only reads are basal and body temperature, on the
+  wife's iPhone or iPad when she turns them on (`HealthReader`): the day's
+  readings are listed on its entry, never stored, and only the one she picks
+  becomes the day's temperature. Never store or sync other Health data, or
+  readings she didn't pick.
 - Sharing: the chart is shared read-write between spouses; a cycle sent to a
   provider is a frozen `CDCycleSnapshot` in its own zone, shared read-only,
   plus a PDF and CSV by email.

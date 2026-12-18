@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(ReminderService.minutesKey) private var reminderMinutes = 21 * 60
     #if os(iOS)
     @AppStorage(HealthSync.enabledKey) private var healthOn = false
+    @AppStorage("cana.health.readTemperatures") private var healthTemperaturesOn = false
     #endif
     @State private var importing = false
     @State private var chartName = ""
@@ -153,13 +154,32 @@ struct SettingsView: View {
             } else {
                 Text(healthUnavailableText).foregroundStyle(.secondary)
             }
+            if session.canReadHealthTemperatures {
+                Toggle("Show temperatures from Apple Health", isOn: Binding(
+                    get: { healthTemperaturesOn },
+                    set: { on in
+                        if on {
+                            Task {
+                                try? await HealthReader.shared.requestAuthorization()
+                                healthTemperaturesOn = true
+                            }
+                        } else {
+                            healthTemperaturesOn = false
+                        }
+                    }))
+            }
             #else
             Text(healthUnavailableText).foregroundStyle(.secondary)
             #endif
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Period, cervical mucus, temperature, ovulation and progesterone tests and intercourse are saved from the wife's iPhone only, including days her husband charts.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Period, cervical mucus, temperature, ovulation and progesterone tests and intercourse are saved from the wife's iPhone only, including days her husband charts.")
+                if session.canReadHealthTemperatures {
+                    Text("With temperatures from Apple Health on, each day's entry lists the temperatures your thermometer or its app saved to Health that day, so you can pick one for the chart. Only the one you pick is saved, and it syncs with your chart. If none show up, check Cana's access in the Health app.")
+                }
+            }
         }
     }
 

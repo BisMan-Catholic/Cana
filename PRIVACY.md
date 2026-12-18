@@ -6,11 +6,11 @@ Cana doesn't collect, store or share any of your data with the developer or with
 
 **Where your data lives.** Your chart (observations, cycles, notes and the providers you add) is stored on your devices and in your own iCloud account through Apple's CloudKit. If you share your chart with your spouse, it's also available to their iCloud account. If you send a cycle to a provider, that cycle is shared with them by email and, if you choose, as a read-only copy in their iCloud account. If you send a cycle in Messages, the people in that conversation get a picture of the chart and, if you choose, the cycle's PDF. If you send a charted day, they get a picture of that day's observations. The developer has no access to any of it.
 
-**Apple Health.** If you turn it on, Cana saves your charted cycle to Apple Health from the wife's iPhone only. That includes period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results and sexual activity. Cana doesn't read any data from Apple Health. Health data is never used for advertising and is never shared with anyone.
+**Apple Health.** If you turn it on, Cana saves your charted cycle to Apple Health from the wife's iPhone only. That includes period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results and sexual activity. If you also turn on temperatures from Apple Health, Cana reads the basal body temperatures and body temperatures other apps and thermometers saved to Health, on the wife's iPhone or iPad, and lists the day's readings when you chart that day. Cana doesn't keep those readings. Only a reading you pick becomes that day's temperature in your chart, which is stored and shared like everything else you chart. Cana doesn't read any other Health data. Health data is never used for advertising and is never shared with anyone.
 
 **What the app accesses.**
 - **iCloud**, to sync your chart and share it with the people you choose.
-- **Apple Health**, only to save your chart, and only if you turn it on.
+- **Apple Health**, to save your chart, and to read temperatures for you to pick from, each only if you turn it on.
 - **Mail**, only when you choose to email a cycle to a provider. You see and send the email yourself.
 - **Messages**, only when you choose to send a cycle or a charted day from Cana's iMessage app. It goes in the message field and you send it yourself. A day bubble shows the day's observations, never intercourse.
 - **Notifications**, only if you turn on the daily reminder.
