@@ -206,6 +206,7 @@ final class ChartSession {
         rebuildChartData()
         hasLoaded = true
         WidgetSnapshot.publish(from: self)
+        ReminderService.refresh(from: self)
         #if os(iOS) && !CANA_MESSAGES
         if canWriteHealth { HealthSync.shared.scheduleSync(from: self) }
         #endif
