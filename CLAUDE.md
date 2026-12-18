@@ -11,7 +11,8 @@ changing anything.
 
 - `project.yml`: the XcodeGen spec. Schemes `Cana` (iOS, embeds `CanaWatch`,
   `CanaWidgets` and `CanaMessages`), `CanaMac` (embeds `CanaMacWidgets`, the
-  same widget code built for macOS) and `CanaWatch`, each with screenshot UI tests.
+  same widget code built for macOS) and `CanaWatch` (embeds `CanaWatchWidgets`,
+  the Watch face widgets from the same code), each with screenshot UI tests.
 - `App/Shared/`: Core Data + CloudKit stack, session and roles, Health sync,
   theme (iOS, macOS, watchOS). `App/SharedUI/`: SwiftUI screens, PDF export,
   email, iCloud sharing UI (iOS, macOS). `App/iOS`, `App/macOS`,
@@ -35,8 +36,8 @@ changing anything.
 
 ## Identifiers
 
-Bundle ID `com.bismanautomations.cana` (`.watchkitapp`, `.widgets` for both
-the iOS and Mac widgets, `.messages`), App Group
+Bundle ID `com.bismanautomations.cana` (`.watchkitapp`, `.watchkitapp.widgets`
+for the Watch face widgets, `.widgets` for both the iOS and Mac widgets, `.messages`), App Group
 `group.com.bismanautomations.cana`, iCloud container
 `iCloud.com.bismanautomations.cana`. They keep the bisman-automations prefix
 from before the repo moved, and never change after the first App Store
