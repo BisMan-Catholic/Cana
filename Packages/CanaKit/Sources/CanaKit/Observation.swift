@@ -426,6 +426,9 @@ public struct DayEntry: Codable, Hashable, Sendable, Identifiable {
     public var intercourse: Bool
     /// The couple or their instructor marked this as the Peak day.
     public var markedPeak: Bool
+    /// A home pregnancy test taken this day. A positive one ends the cycle there: the
+    /// chart shows the pregnancy instead of the months until charting starts again.
+    public var pregnancyTest: TestResult?
     public var note: String?
 
     public var id: LocalDate { date }
@@ -446,6 +449,7 @@ public struct DayEntry: Codable, Hashable, Sendable, Identifiable {
         cervix: CervixObservation? = nil,
         intercourse: Bool = false,
         markedPeak: Bool = false,
+        pregnancyTest: TestResult? = nil,
         note: String? = nil
     ) {
         self.date = date
@@ -463,13 +467,14 @@ public struct DayEntry: Codable, Hashable, Sendable, Identifiable {
         self.cervix = cervix
         self.intercourse = intercourse
         self.markedPeak = markedPeak
+        self.pregnancyTest = pregnancyTest
         self.note = note
     }
 
     public var isEmpty: Bool {
         bleeding == nil && mucus == nil && temperatureCelsius == nil && monitor == nil
             && lhStrip == nil && pdgStrip == nil && lhLevel == nil && e3gLevel == nil && pdgLevel == nil
-            && (cervix?.isEmpty ?? true) && !intercourse && !markedPeak
+            && (cervix?.isEmpty ?? true) && !intercourse && !markedPeak && pregnancyTest == nil
             && (note?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     }
 
@@ -481,7 +486,7 @@ public struct DayEntry: Codable, Hashable, Sendable, Identifiable {
     // Tolerant decoding so older or partial payloads still load.
     enum CodingKeys: String, CodingKey {
         case date, bleeding, mucus, temperatureCelsius, temperatureMinutes, temperatureExcluded
-        case monitor, lhStrip, pdgStrip, lhLevel, e3gLevel, pdgLevel, cervix, intercourse, markedPeak, note
+        case monitor, lhStrip, pdgStrip, lhLevel, e3gLevel, pdgLevel, cervix, intercourse, markedPeak, pregnancyTest, note
     }
 
     public init(from decoder: Decoder) throws {
@@ -501,6 +506,7 @@ public struct DayEntry: Codable, Hashable, Sendable, Identifiable {
         cervix = try c.decodeIfPresent(CervixObservation.self, forKey: .cervix)
         intercourse = try c.decodeIfPresent(Bool.self, forKey: .intercourse) ?? false
         markedPeak = try c.decodeIfPresent(Bool.self, forKey: .markedPeak) ?? false
+        pregnancyTest = try c.decodeIfPresent(TestResult.self, forKey: .pregnancyTest)
         note = try c.decodeIfPresent(String.self, forKey: .note)
     }
 

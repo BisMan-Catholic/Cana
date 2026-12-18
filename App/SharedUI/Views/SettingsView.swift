@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage(ReminderService.minutesKey) private var reminderMinutes = 21 * 60
     #if os(iOS)
     @AppStorage(HealthSync.enabledKey) private var healthOn = false
+    @AppStorage("cana.health.readTemperatures") private var healthTemperaturesOn = false
     #endif
     @State private var importing = false
     @State private var chartName = ""
@@ -29,8 +30,7 @@ struct SettingsView: View {
             #endif
             Section {
                 NavigationLink("About the methods") { LearnView() }
-                Link("Privacy Policy", destination: AppConfig.privacyPolicyURL)
-                Link("Support", destination: AppConfig.supportURL)
+                NavigationLink("About Cana") { AboutView() }
             } footer: {
                 Text("Cana is a charting tool and not a medical device. Phases, stamps and Peak suggestions follow each method's published rules; your certified instructor's reading comes first.")
             }
@@ -71,6 +71,7 @@ struct SettingsView: View {
         Section {
             LabeledContent("You are", value: session.role?.label ?? "—")
             LabeledContent("iCloud", value: session.iCloudAvailable ? "Signed in" : "Not available")
+            NavigationLink("iCloud Sync") { SyncStatusView() }
             if session.availableCharts.count > 1 {
                 Picker("Active chart", selection: Binding(
                     get: { session.chart?.objectID },
@@ -153,13 +154,32 @@ struct SettingsView: View {
             } else {
                 Text(healthUnavailableText).foregroundStyle(.secondary)
             }
+            if session.canReadHealthTemperatures {
+                Toggle("Show temperatures from Apple Health", isOn: Binding(
+                    get: { healthTemperaturesOn },
+                    set: { on in
+                        if on {
+                            Task {
+                                try? await HealthReader.shared.requestAuthorization()
+                                healthTemperaturesOn = true
+                            }
+                        } else {
+                            healthTemperaturesOn = false
+                        }
+                    }))
+            }
             #else
             Text(healthUnavailableText).foregroundStyle(.secondary)
             #endif
         } header: {
             Text("Apple Health")
         } footer: {
-            Text("Period, cervical mucus, temperature, ovulation and progesterone tests and intercourse are saved from the wife's iPhone only, including days her husband charts.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Period, cervical mucus, temperature, ovulation and progesterone tests and intercourse are saved from the wife's iPhone only, including days her husband charts.")
+                if session.canReadHealthTemperatures {
+                    Text("With temperatures from Apple Health on, each day's entry lists the temperatures your thermometer or its app saved to Health that day, so you can pick one for the chart. Only the one you pick is saved, and it syncs with your chart. If none show up, check Cana's access in the Health app.")
+                }
+            }
         }
     }
 
@@ -192,10 +212,10 @@ struct SettingsView: View {
         } header: {
             Text("Reminders")
         } footer: {
-            Text(session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations." : "A nudge to chart before bed.")
+            Text(session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations, skipped on days already charted." : "A nudge to chart before bed, skipped on days already charted.")
         }
-        .onChange(of: remindersOn) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
-        .onChange(of: reminderMinutes) { _, _ in Task { await ReminderService.update(for: session.role, wifeName: session.wifeName) } }
+        .onChange(of: remindersOn) { _, _ in ReminderService.refresh(from: session, force: true) }
+        .onChange(of: reminderMinutes) { _, _ in ReminderService.refresh(from: session, force: true) }
     }
 
     #if DEBUG
@@ -243,7 +263,7 @@ struct SettingsView: View {
         } header: {
             Text("Data")
         } footer: {
-            Text("Import Cana CSV or PDF files exactly, or CSV files from other apps. PDFs from other apps are read as best Cana can — check the preview.")
+            Text("Import Cana CSV or PDF files exactly, chart PDFs from the FertilityCare App, or CSV files from other apps. PDFs from other apps are read as best Cana can — check the preview.")
         }
     }
 }
@@ -260,6 +280,15 @@ struct ImportView: View {
     @State private var overwrite = false
     @State private var importedCount: Int?
 
+    /// "Replace 3 days already charted", or with the cycle starts that
+    /// replacing would remove from these dates.
+    private func replaceLabel(days: Int, starts: Int) -> String {
+        var parts: [String] = []
+        if days > 0 { parts.append(days == 1 ? "1 day" : "\(days) days") }
+        if starts > 0 { parts.append(starts == 1 ? "1 cycle start" : "\(starts) cycle starts") }
+        return "Replace \(parts.joined(separator: " and ")) already charted"
+    }
+
     var body: some View {
         Form {
             if let result {
@@ -272,8 +301,9 @@ struct ImportView: View {
                     }
                     LabeledContent("Cycle starts", value: "\(result.cycleStarts.count)")
                     let clashes = result.entries.filter { session.entries[$0.date] != nil }.count
-                    if clashes > 0 {
-                        Toggle("Replace \(clashes) days already charted", isOn: $overwrite)
+                    let replacedStarts = session.startsReplaced(by: result).count
+                    if clashes > 0 || replacedStarts > 0 {
+                        Toggle(replaceLabel(days: clashes, starts: replacedStarts), isOn: $overwrite)
                     }
                 }
                 if !result.warnings.isEmpty {

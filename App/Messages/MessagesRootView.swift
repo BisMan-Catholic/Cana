@@ -41,7 +41,7 @@ private struct CompactSendView: View {
         let today = session.todayInterpretation
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                StampView(day: today, usesStamps: session.method.usesStamps, size: 44)
+                StampView(day: today, usesStamps: session.method.usesStamps, size: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(session.chart?.displayTitle ?? "Our chart").font(.headline)
                     if let day = session.currentCycle?.interpretation.cycleDay(of: session.today) {
@@ -312,7 +312,7 @@ struct DayBubbleCard: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            StampView(day: day, usesStamps: method.usesStamps, size: 56)
+            StampView(day: day, usesStamps: method.usesStamps, size: 48)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
                 Text("Cycle day \(day.cycleDay) · \(isToday ? "Today" : day.date.mediumLabel)")

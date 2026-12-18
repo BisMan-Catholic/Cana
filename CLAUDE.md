@@ -10,7 +10,9 @@ changing anything.
 ## Layout
 
 - `project.yml`: the XcodeGen spec. Schemes `Cana` (iOS, embeds `CanaWatch`,
-  `CanaWidgets` and `CanaMessages`), `CanaMac` and `CanaWatch`, each with screenshot UI tests.
+  `CanaWidgets` and `CanaMessages`), `CanaMac` (embeds `CanaMacWidgets`, the
+  same widget code built for macOS) and `CanaWatch` (embeds `CanaWatchWidgets`,
+  the Watch face widgets from the same code), each with screenshot UI tests.
 - `App/Shared/`: Core Data + CloudKit stack, session and roles, Health sync,
   theme (iOS, macOS, watchOS). `App/SharedUI/`: SwiftUI screens, PDF export,
   email, iCloud sharing UI (iOS, macOS). `App/iOS`, `App/macOS`,
@@ -34,8 +36,8 @@ changing anything.
 
 ## Identifiers
 
-Bundle ID `com.bismanautomations.cana` (`.watchkitapp`, `.widgets`,
-`.messages`), App Group
+Bundle ID `com.bismanautomations.cana` (`.watchkitapp`, `.watchkitapp.widgets`
+for the Watch face widgets, `.widgets` for both the iOS and Mac widgets, `.messages`), App Group
 `group.com.bismanautomations.cana`, iCloud container
 `iCloud.com.bismanautomations.cana`. They keep the bisman-automations prefix
 from before the repo moved, and never change after the first App Store
@@ -63,9 +65,12 @@ xcodebuild build-for-testing -project Cana.xcodeproj -scheme CanaWatch \
 - Roles: wife, husband, solo (a woman charting for herself, who can add her
   husband later) and provider. Roles are tied to iCloud accounts. The husband
   is encouraged to chart for his wife, in every method.
-- Apple Health: write only, and only from the wife's iPhone (including days
-  her husband charted). Never read from Health, and never put Health data in
-  iCloud.
+- Apple Health: writes only from the wife's iPhone (including days her
+  husband charted). The only reads are basal and body temperature, on the
+  wife's iPhone or iPad when she turns them on (`HealthReader`): the day's
+  readings are listed on its entry, never stored, and only the one she picks
+  becomes the day's temperature. Never store or sync other Health data, or
+  readings she didn't pick.
 - Sharing: the chart is shared read-write between spouses; a cycle sent to a
   provider is a frozen `CDCycleSnapshot` in its own zone, shared read-only,
   plus a PDF and CSV by email.

@@ -9,7 +9,7 @@ settings:
     APP_BUNDLE_ID: com.bismanautomations.cana
     APP_GROUP_ID: group.com.bismanautomations.cana
     ICLOUD_CONTAINER_ID: iCloud.com.bismanautomations.cana
-    MARKETING_VERSION: "1.0.0"
+    MARKETING_VERSION: "1.1.0"
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     SWIFT_STRICT_CONCURRENCY: minimal
@@ -97,6 +97,9 @@ targets:
         aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
@@ -125,7 +128,7 @@ targets:
         UIBackgroundModes: [remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [$(APP_BUNDLE_ID).healthsync]
         NSHealthUpdateUsageDescription: "Cana saves the cycle you chart to Apple Health: period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results, and sexual activity."
-        NSHealthShareUsageDescription: Cana doesn't read your Health data. It only saves the cycle you chart to Apple Health.
+        NSHealthShareUsageDescription: "If you turn it on, Cana reads basal body temperature and body temperature so you can pick a reading for the day you're charting. Only the reading you pick is saved, as part of your chart."
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -133,7 +136,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
-  # Mac (same bundle ID, for universal purchase)
+  # Mac (same bundle ID, for universal purchase; embeds the Mac widgets)
   CanaMac:
     type: application
     platform: macOS
@@ -146,6 +149,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: CanaKit
+      - target: CanaMacWidgets
     entitlements:
       path: App/macOS/CanaMac.entitlements
       properties:
@@ -155,6 +159,9 @@ targets:
         com.apple.developer.aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/macOS/Info.plist
@@ -176,24 +183,32 @@ targets:
         COMBINE_HIDPI_IMAGES: YES
         ENABLE_HARDENED_RUNTIME: YES
 
-  # Apple Watch
+  # Apple Watch (embeds the Watch face widgets)
   CanaWatch:
     type: application
     platform: watchOS
     sources:
       - path: App/Shared
+        # The Chart Today control is for iPhone, iPad and Mac.
+        excludes: ["Widget/ChartTodayIntent.swift"]
       - path: App/watchOS
       - path: App/Resources/Assets.xcassets
       - path: App/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
     dependencies:
       - package: CanaKit
+      - target: CanaWatchWidgets
     entitlements:
       path: App/watchOS/CanaWatch.entitlements
       properties:
         aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
+        # The Watch app hands the Watch face widgets what to show through the app group.
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/watchOS/Info.plist
       properties:
@@ -211,13 +226,15 @@ targets:
         PRODUCT_NAME: Cana
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 
-  # Home Screen and Lock Screen widgets
+  # iPhone and iPad Home Screen and Lock Screen widgets (the Mac ones are CanaMacWidgets)
   CanaWidgets:
     type: app-extension
     platform: iOS
     sources:
       - path: App/Widgets
       - path: App/Shared/Widget/WidgetSnapshot.swift
+      # The Chart Today control's intent; the app has it too, and runs it.
+      - path: App/Shared/Widget/ChartTodayIntent.swift
       - path: App/Shared/Theme/Theme.swift
       - path: App/Shared/AppConfig.swift
       - path: App/Resources/Assets.xcassets
@@ -246,6 +263,92 @@ targets:
         PRODUCT_NAME: CanaWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
 
+  # Mac desktop and Notification Center widgets: the same widget code as CanaWidgets,
+  # built for macOS and embedded in the Mac app, so macOS offers Cana's own Mac
+  # widgets instead of mirroring the iPhone's. Same bundle ID as the iOS widgets
+  # (one App ID for both platforms, like the app itself). App/MacWidgets only holds
+  # the Info.plist and entitlements XcodeGen writes, so no other target picks them up.
+  CanaMacWidgets:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: App/Widgets
+        # XcodeGen writes the iOS widgets' Info.plist and entitlements here. Copied into
+        # the Mac widgets as resources, that unexpanded Info.plist fails App Store upload.
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: App/Shared/Widget/WidgetSnapshot.swift
+      # The Chart Today control's intent; the app has it too, and runs it.
+      - path: App/Shared/Widget/ChartTodayIntent.swift
+      - path: App/Shared/Theme/Theme.swift
+      - path: App/Shared/AppConfig.swift
+      - path: App/Resources/Assets.xcassets
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: CanaKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: App/MacWidgets/CanaMacWidgets.entitlements
+      properties:
+        # Mac extensions must be sandboxed.
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    info:
+      path: App/MacWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Cana
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
+        PRODUCT_NAME: CanaWidgets
+        ENABLE_HARDENED_RUNTIME: YES
+
+  # Watch face widgets (complications) and Smart Stack: the same widget code as
+  # CanaWidgets, built for watchOS and embedded in the Watch app. The Watch app writes
+  # what to show to the app group on the watch. App/WatchWidgets only holds the
+  # Info.plist and entitlements XcodeGen writes, so no other target picks them up.
+  CanaWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: App/Widgets
+        # XcodeGen writes the iOS widgets' Info.plist and entitlements here; keep them out.
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: App/Shared/Widget/WidgetSnapshot.swift
+      - path: App/Shared/Theme/Theme.swift
+      - path: App/Shared/AppConfig.swift
+      - path: App/Resources/Assets.xcassets
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: CanaKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: App/WatchWidgets/CanaWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    info:
+      path: App/WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Cana
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        # Watch extensions sit under the Watch app's bundle ID.
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).watchkitapp.widgets
+        PRODUCT_NAME: CanaWidgets
+
   # iMessage app: charts the day and sends it as a bubble, or sends a cycle as a chart
   # bubble with its PDF attached. Opens the same
   # Core Data stores as the iPhone app (in the app group) and syncs over iCloud.
@@ -255,9 +358,10 @@ targets:
     sources:
       - path: App/Messages
       - path: App/Shared
-        excludes: ["Health/**"]
+        excludes: ["Health/**", "Widget/ChartTodayIntent.swift"]
       - path: App/SharedUI/Chart/ChartComponents.swift
       - path: App/SharedUI/Export/ChartPDF.swift
+      - path: App/SharedUI/Export/PDFWords.swift
       - path: App/SharedUI/Support/Platform.swift
       - path: App/SharedUI/Views/LogDayView.swift
       - path: App/Resources/Assets.xcassets
@@ -272,6 +376,9 @@ targets:
       properties:
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]
+        # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
+        # rejects uploads with "To use one time links ..." (CKError 12).
+        com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/Messages/Info.plist

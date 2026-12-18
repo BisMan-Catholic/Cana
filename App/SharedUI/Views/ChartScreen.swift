@@ -87,10 +87,16 @@ struct ChartScreen: View {
                                 .buttonStyle(.plain)
                                 .id(day.date)
                             }
+                            if let interruption = cycle.input.interruption {
+                                InterruptionMarker(interruption: interruption).id("interruption")
+                            }
                         }
                         .padding(.horizontal)
                     }
-                    .onAppear { if let last = cycle.days.last?.date { proxy.scrollTo(last, anchor: .trailing) } }
+                    .onAppear {
+                        if cycle.input.interruption != nil { proxy.scrollTo("interruption", anchor: .trailing) }
+                        else if let last = cycle.days.last?.date { proxy.scrollTo(last, anchor: .trailing) }
+                    }
                 }
 
                 if showTemps {
@@ -155,6 +161,10 @@ struct CyclesView: View {
                                        description: Text("Cycles appear here once you mark the first day of a period."))
             }
             ForEach(session.cycles.reversed()) { cycle in
+                // Newest first, so a pregnancy shows between the cycle it ended and the next one.
+                if let interruption = cycle.input.interruption {
+                    InterruptionMarker(interruption: interruption, compact: true)
+                }
                 NavigationLink(value: cycle.start) {
                     CycleRow(cycle: cycle, method: session.method)
                 }
@@ -176,19 +186,53 @@ struct CycleRow: View {
             HStack {
                 Text(cycle.start.longLabel).font(.headline)
                 Spacer()
-                Text(cycle.length.map { "\($0) days" } ?? "Current")
+                Text(lengthText)
                     .font(.subheadline)
                     .foregroundStyle(cycle.isCurrent ? Theme.teal : .secondary)
             }
             if let peak = cycle.interpretation.peakDay, let cd = cycle.interpretation.cycleDay(of: peak) {
                 Text("Peak: cycle day \(cd)").font(.subheadline).foregroundStyle(.secondary)
             }
-            HStack(spacing: 2) {
-                ForEach(cycle.days.prefix(40)) { day in
-                    StampView(day: day, usesStamps: method.usesStamps, size: 8)
-                }
-            }
+            CycleStrip(days: Array(cycle.days.prefix(40)), usesStamps: method.usesStamps)
         }
         .padding(.vertical, 4)
+    }
+
+    private var lengthText: String {
+        if let interruption = cycle.input.interruption {
+            let charted = cycle.start.days(to: interruption.lastDay) + 1
+            return interruption.kind == .pregnancy ? "Pregnancy at day \(charted)" : "\(charted) days charted"
+        }
+        return cycle.length.map { "\($0) days" } ?? "Current"
+    }
+}
+
+/// A cycle's days as a row of small stamps, shrunk only as much as it takes to
+/// fit the row, so a long cycle never pushes the row wider than the screen.
+private struct CycleStrip: View {
+    let days: [DayInterpretation]
+    let usesStamps: Bool
+
+    private static let fullSize: CGFloat = 8
+    private static let spacing: CGFloat = 2
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = stampSize(for: proxy.size.width)
+            HStack(spacing: Self.spacing) {
+                ForEach(days) { day in
+                    StampView(day: day, usesStamps: usesStamps, size: size)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        }
+        .frame(height: Self.fullSize * StampView.aspect)
+    }
+
+    private func stampSize(for width: CGFloat) -> CGFloat {
+        guard !days.isEmpty, width > 0 else { return Self.fullSize }
+        let count = CGFloat(days.count)
+        let fitting = (width - Self.spacing * (count - 1)) / count
+        return max(1, min(Self.fullSize, fitting))
     }
 }

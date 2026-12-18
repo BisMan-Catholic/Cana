@@ -3,7 +3,7 @@
 Cana is a single App Store Connect app (universal purchase) with two platform versions:
 
 - **iOS**: the iPhone and iPad app, which includes the Apple Watch app, the widgets and the iMessage app
-- **macOS**: the Mac app
+- **macOS**: the Mac app, which includes its own widgets
 
 Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
 
@@ -13,14 +13,14 @@ Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
 
 In **Certificates, Identifiers & Profiles**:
 
-1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
+1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.watchkitapp.widgets`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
    - Enable **iCloud (CloudKit)**, **Push Notifications**, **HealthKit** and **App Groups** on the app.
-   - Enable **iCloud** and **Push Notifications** on the Watch app.
-   - Enable **App Groups** on the widgets.
+   - Enable **iCloud**, **Push Notifications** and **App Groups** on the Watch app, and **App Groups** on the Watch face widgets (`.watchkitapp.widgets`).
+   - Enable **App Groups** on the widgets. The iPhone and Mac widgets share this one App ID, as the iPhone and Mac apps share theirs.
    - Enable **iCloud (CloudKit)** and **App Groups** on the iMessage app.
    - Automatic signing can create the IDs, but it's clearer to create them yourself.
 2. **iCloud container:** `ICLOUD_CONTAINER_ID`. Assign it to the app, the Watch app and the iMessage app.
-3. **App group:** `APP_GROUP_ID`. Assign it to the app, the widgets and the iMessage app. On iPhone and iPad the chart's stores live in the app group, so the iMessage app reads the same chart.
+3. **App group:** `APP_GROUP_ID`. Assign it to the app, the widgets, the iMessage app, the Watch app and the Watch face widgets. On iPhone and iPad the chart's stores live in the app group, so the iMessage app reads the same chart. On the Mac and Apple Watch, the app hands the widgets what to show through it.
 
 ### 2. App Store Connect app
 
@@ -52,7 +52,7 @@ Repeat this whenever the Core Data model changes.
 Releases follow the steps in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github#releases): the release commit bumps `MARKETING_VERSION` and dates the CHANGELOG section, you publish the draft release, and **TestFlight** uploads two builds:
 
 - **iOS:** the iPhone and iPad app, with the Apple Watch app and widgets inside (the run fails if the Watch app is missing)
-- **macOS:** the Mac app
+- **macOS:** the Mac app, with its widgets inside
 
 then calls **Screenshots** to capture and upload the App Store screenshots of that version.
 

@@ -21,6 +21,9 @@ final class PersistenceController: @unchecked Sendable {
     private(set) var privateStore: NSPersistentStore?
     private(set) var sharedStore: NSPersistentStore?
     let isInMemory: Bool
+    /// The latest iCloud setup, import and export results, shown in Settings › iCloud Sync.
+    let syncStatus = SyncStatus()
+    private var eventObserver: NSObjectProtocol?
 
     var ckContainer: CKContainer { CKContainer(identifier: Self.containerIdentifier) }
     var viewContext: NSManagedObjectContext { container.viewContext }
@@ -55,6 +58,8 @@ final class PersistenceController: @unchecked Sendable {
             Self.moveLegacyStores(to: [privateDescription, sharedDescription], coordinator: container.persistentStoreCoordinator)
         }
 
+        // Before the stores load, so their first setup events are caught too.
+        if !inMemory { observeCloudKitEvents() }
         container.loadPersistentStores { description, error in
             if let error {
                 Self.log.error("Store failed to load: \(error.localizedDescription, privacy: .public)")
@@ -70,6 +75,21 @@ final class PersistenceController: @unchecked Sendable {
         container.viewContext.transactionAuthor = "app"
         try? container.viewContext.setQueryGenerationFrom(.current)
 
+    }
+
+    private func observeCloudKitEvents() {
+        eventObserver = NotificationCenter.default.addObserver(
+            forName: NSPersistentCloudKitContainer.eventChangedNotification,
+            object: container,
+            queue: .main
+        ) { [weak self] note in
+            guard let self,
+                  let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                    as? NSPersistentCloudKitContainer.Event,
+                  event.endDate != nil else { return }
+            let store = event.storeIdentifier == self.sharedStore?.identifier ? "Shared" : "Private"
+            self.syncStatus.record(event, store: store)
+        }
     }
 
     /// On iPhone and iPad the stores live in the app group, so the iMessage app opens the

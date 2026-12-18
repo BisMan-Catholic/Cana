@@ -146,6 +146,17 @@ final class ChartSession {
         #endif
     }
 
+    /// Temperatures from Apple Health are offered to the wife's account only, on her
+    /// iPhone or iPad: the husband's Health holds his own readings.
+    var canReadHealthTemperatures: Bool {
+        guard role == .wife else { return false }
+        #if os(iOS) && !CANA_MESSAGES
+        return HealthReader.isSupportedDevice
+        #else
+        return false
+        #endif
+    }
+
     /// Roles another account already holds, so onboarding can hide them.
     var takenRoles: Set<ChartRole> {
         guard let chart else { return [] }
@@ -195,6 +206,7 @@ final class ChartSession {
         rebuildChartData()
         hasLoaded = true
         WidgetSnapshot.publish(from: self)
+        ReminderService.refresh(from: self)
         #if os(iOS) && !CANA_MESSAGES
         if canWriteHealth { HealthSync.shared.scheduleSync(from: self) }
         #endif
@@ -417,7 +429,16 @@ final class ChartSession {
         return ChartCSV.export(entries: Array(list), cycleStarts: Set(cycleStarts))
     }
 
-    /// Adds imported days. Existing days are kept unless `overwrite` is set.
+    /// Cycle starts already charted within an import's dates that the import
+    /// doesn't have, which replacing would remove.
+    func startsReplaced(by result: ChartImportResult) -> [LocalDate] {
+        guard let range = result.dateRange, !result.cycleStarts.isEmpty else { return [] }
+        let incoming = Set(result.cycleStarts)
+        return cycleStarts.filter { range.contains($0) && !incoming.contains($0) }
+    }
+
+    /// Adds imported days. Existing days are kept unless `overwrite` is set,
+    /// which also replaces the cycle starts within the import's dates.
     @discardableResult
     func apply(_ result: ChartImportResult, overwrite: Bool) -> Int {
         guard let chart else { return 0 }
@@ -444,6 +465,11 @@ final class ChartSession {
                 byKey[key] = d
             }
             count += 1
+        }
+        if overwrite {
+            for start in startsReplaced(by: result) {
+                setCycleStart(start, starts: false)
+            }
         }
         for start in result.cycleStarts where !cycleStarts.contains(start) {
             setCycleStart(start, starts: true)

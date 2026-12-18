@@ -65,7 +65,7 @@ struct WatchTodayView: View {
         List {
             Section {
                 HStack(spacing: 10) {
-                    StampView(day: day, usesStamps: session.method.usesStamps, size: 40)
+                    StampView(day: day, usesStamps: session.method.usesStamps, size: 34)
                     VStack(alignment: .leading) {
                         if let cd = session.currentCycle?.interpretation.cycleDay(of: session.today) {
                             Text("Day \(cd)").font(.headline)

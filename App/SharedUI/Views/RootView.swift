@@ -3,6 +3,10 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(ChartSession.self) private var session
+    /// The widget's plus or the Chart Today control asked for today's entry; shown once
+    /// the chart has loaded.
+    @State private var wantsTodayEntry = false
+    @State private var widgetEntryDate: LocalDate?
 
     var body: some View {
         Group {
@@ -18,8 +22,32 @@ struct RootView: View {
         }
         .tint(Theme.teal)
         .task(id: session.role) {
-            await ReminderService.update(for: session.role, wifeName: session.wifeName)
+            ReminderService.refresh(from: session)
         }
+        .onOpenURL { url in
+            guard url == WidgetSnapshot.logTodayURL else { return }
+            wantsTodayEntry = true
+            openTodayEntryIfReady()
+        }
+        .onChange(of: TodayEntryRequest.shared.isPending, initial: true) { _, isPending in
+            guard isPending else { return }
+            TodayEntryRequest.shared.isPending = false
+            wantsTodayEntry = true
+            openTodayEntryIfReady()
+        }
+        .onChange(of: session.hasLoaded) { openTodayEntryIfReady() }
+        .sheet(item: $widgetEntryDate) { date in
+            NavigationStack { LogDayView(date: date) }
+        }
+    }
+
+    /// Opens today's entry from the widget or the control once the chart is loaded, if this
+    /// person can chart it. A request that arrives before then waits for the load.
+    private func openTodayEntryIfReady() {
+        guard wantsTodayEntry, session.hasLoaded else { return }
+        wantsTodayEntry = false
+        guard !session.needsOnboarding, session.chart != nil, session.canEditChart else { return }
+        widgetEntryDate = .today()
     }
 }
 
