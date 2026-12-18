@@ -211,6 +211,25 @@ struct WidgetCycleSummary: View {
     }
 }
 
+#if os(watchOS)
+/// Today's stamp on a Watch face. In full color it's the stamp itself. Faces that tint
+/// everything one color can't show stamp colors, so there it's tinted with the face and
+/// the rectangular and inline sizes still say the phase in words.
+struct WatchFaceStamp: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let display: WidgetDisplay
+    var size: CGFloat
+
+    var body: some View {
+        if renderingMode == .fullColor {
+            WidgetStamp(display: display, size: size)
+        } else {
+            WidgetStamp(display: display, size: size).widgetAccentable()
+        }
+    }
+}
+#endif
+
 struct CanaWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: CanaEntry
@@ -218,7 +237,39 @@ struct CanaWidgetView: View {
     var body: some View {
         let d = WidgetDisplay(entry.snapshot)
         switch family {
-        #if os(iOS)
+        #if os(watchOS)
+        // Watch face complications and the Smart Stack: the cycle day and today's stamp.
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 1) {
+                    WatchFaceStamp(display: d, size: 14)
+                    Text(d.cycleDay.map(String.init) ?? "–")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .privacySensitive()
+        case .accessoryCorner:
+            WatchFaceStamp(display: d, size: 18)
+                .widgetLabel(d.cycleDay.map { "CD \($0)" } ?? "Cana")
+                .privacySensitive()
+        case .accessoryRectangular:
+            HStack(spacing: 8) {
+                WatchFaceStamp(display: d, size: 26)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(d.cycleDay.map { "Cycle day \($0)" } ?? "No cycle yet")
+                        .font(.headline)
+                        .widgetAccentable()
+                    Text(d.headline).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+            }
+            .privacySensitive()
+        case .accessoryInline:
+            Text(d.cycleDay.map { "CD \($0) · \(d.headline)" } ?? "Cana")
+                .privacySensitive()
+        #elseif os(iOS)
         // Lock Screen widgets: iPhone and iPad only.
         case .accessoryCircular:
             ZStack {
@@ -240,6 +291,8 @@ struct CanaWidgetView: View {
             Text(d.cycleDay.map { "CD \($0) · \(d.headline)" } ?? "Cana")
                 .privacySensitive()
         #endif
+        #if !os(watchOS)
+        // Home Screen, desktop and Notification Center sizes (none on Apple Watch).
         case .systemMedium:
             // Today on the left, the last week on the right.
             HStack(alignment: .center, spacing: 12) {
@@ -284,6 +337,7 @@ struct CanaWidgetView: View {
                 }
             }
             .privacySensitive()
+        #endif
         default:
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
@@ -351,14 +405,24 @@ struct CanaTodayWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Today")
-        .description("Cycle day and today's stamp or phase. Larger sizes show this week or the whole cycle.")
+        .description(Self.summary)
         .supportedFamilies(Self.families)
     }
+
+    #if os(watchOS)
+    static var summary: Text { Text("Cycle day and today's stamp or phase.") }
+    #else
+    static var summary: Text { Text("Cycle day and today's stamp or phase. Larger sizes show this week or the whole cycle.") }
+    #endif
 
     #if os(macOS)
     /// The Mac's desktop and Notification Center sizes. Macs have no Lock Screen widgets.
     static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge,
                                            .systemExtraLarge, .systemExtraLargePortrait]
+    #elseif os(watchOS)
+    /// Watch faces and the Smart Stack.
+    static let families: [WidgetFamily] = [.accessoryCircular, .accessoryCorner,
+                                           .accessoryRectangular, .accessoryInline]
     #else
     static let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
                                            .systemExtraLargePortrait,

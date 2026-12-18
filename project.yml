@@ -183,7 +183,7 @@ targets:
         COMBINE_HIDPI_IMAGES: YES
         ENABLE_HARDENED_RUNTIME: YES
 
-  # Apple Watch
+  # Apple Watch (embeds the Watch face widgets)
   CanaWatch:
     type: application
     platform: watchOS
@@ -195,6 +195,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: CanaKit
+      - target: CanaWatchWidgets
     entitlements:
       path: App/watchOS/CanaWatch.entitlements
       properties:
@@ -204,6 +205,8 @@ targets:
         # Since iOS 26, Core Data's iCloud sync and sharing need this, or CloudKit
         # rejects uploads with "To use one time links ..." (CKError 12).
         com.apple.developer.icloud-extended-share-access: [InProcessOneTimeLinks]
+        # The Watch app hands the Watch face widgets what to show through the app group.
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
     info:
       path: App/watchOS/Info.plist
       properties:
@@ -299,6 +302,46 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widgets
         PRODUCT_NAME: CanaWidgets
         ENABLE_HARDENED_RUNTIME: YES
+
+  # Watch face widgets (complications) and Smart Stack: the same widget code as
+  # CanaWidgets, built for watchOS and embedded in the Watch app. The Watch app writes
+  # what to show to the app group on the watch. App/WatchWidgets only holds the
+  # Info.plist and entitlements XcodeGen writes, so no other target picks them up.
+  CanaWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - path: App/Widgets
+        # XcodeGen writes the iOS widgets' Info.plist and entitlements here; keep them out.
+        excludes: ["Info.plist", "*.entitlements"]
+      - path: App/Shared/Widget/WidgetSnapshot.swift
+      - path: App/Shared/Theme/Theme.swift
+      - path: App/Shared/AppConfig.swift
+      - path: App/Resources/Assets.xcassets
+      - path: App/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    dependencies:
+      - package: CanaKit
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    entitlements:
+      path: App/WatchWidgets/CanaWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [$(APP_GROUP_ID)]
+    info:
+      path: App/WatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Cana
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        # Watch extensions sit under the Watch app's bundle ID.
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).watchkitapp.widgets
+        PRODUCT_NAME: CanaWidgets
 
   # iMessage app: charts the day and sends it as a bubble, or sends a cycle as a chart
   # bubble with its PDF attached. Opens the same
