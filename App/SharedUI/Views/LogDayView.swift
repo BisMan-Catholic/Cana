@@ -19,6 +19,12 @@ struct LogDayView: View {
     @State private var loaded = false
     @State private var userTouchedCycleToggle = false
     @State private var confirmDelete = false
+    /// Temperatures from Apple Health for this day, and the exact value of the one
+    /// picked (the field shows it rounded).
+    @State private var healthReadings: [HealthTemperatureReading] = []
+    @State private var healthReadingsLoaded = false
+    @State private var pickedCelsius: Double?
+    @AppStorage("cana.health.readTemperatures") private var healthTemperaturesOn = false
 
     init(date: LocalDate, onFinish: ((DayEntry?) -> Void)? = nil) {
         initialDate = date
@@ -219,13 +225,113 @@ struct LogDayView: View {
             }
             DatePicker("Taken at", selection: $temperatureTime, displayedComponents: .hourAndMinute)
             Toggle("Leave out (illness, late, poor sleep)", isOn: $draft.temperatureExcluded)
+            if session.canReadHealthTemperatures {
+                healthTemperatureRows
+            }
         } header: {
             Text("Waking temperature")
         } footer: {
             if !temperatureText.isEmpty && parsedTemperature == nil {
                 Text("That doesn't look like a body temperature.").foregroundStyle(.red)
+            } else if session.canReadHealthTemperatures && healthTemperaturesOn && !healthReadings.isEmpty {
+                Text("Tap a reading from Apple Health to chart it. Only the one you pick is saved.")
             }
         }
+        .task(id: healthTaskID) { await loadHealthReadings() }
+    }
+
+    /// Reloads the Health readings when the day changes or reading is turned on.
+    private var healthTaskID: String { "\(draft.date)|\(healthTemperaturesOn)" }
+
+    @ViewBuilder
+    private var healthTemperatureRows: some View {
+        if !healthTemperaturesOn {
+            Button {
+                turnOnHealthTemperatures()
+            } label: {
+                Label("Get temperatures from Apple Health", systemImage: "heart.text.square")
+            }
+        } else if healthReadings.isEmpty {
+            if healthReadingsLoaded {
+                Text("No temperatures in Apple Health for this day.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            ForEach(Array(healthReadings.enumerated()), id: \.element.id) { index, reading in
+                Button {
+                    use(reading)
+                } label: {
+                    healthReadingLabel(reading, suggested: index == 0)
+                }
+            }
+        }
+    }
+
+    private func healthReadingLabel(_ reading: HealthTemperatureReading, suggested: Bool) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(unit.format(celsius: reading.celsius)) \(unit.symbol)")
+                    .foregroundStyle(.primary)
+                Text(healthReadingDetail(reading, suggested: suggested))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if isCharted(reading) {
+                Image(systemName: "checkmark").foregroundStyle(.tint)
+            } else {
+                Text("Use").foregroundStyle(.tint)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func healthReadingDetail(_ reading: HealthTemperatureReading, suggested: Bool) -> String {
+        var parts = [reading.date.formatted(date: .omitted, time: .shortened), reading.source]
+        if reading.kind == .body { parts.append("body temperature") }
+        // The first row is the suggestion only when it qualifies (a basal reading,
+        // or a body temperature from the morning).
+        if suggested && HealthTemperatures.suggested(healthReadings)?.id == reading.id {
+            parts.append("suggested")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func isCharted(_ reading: HealthTemperatureReading) -> Bool {
+        guard let celsius = parsedTemperature else { return false }
+        return HealthTemperatures.matches(celsius: celsius, at: temperatureTime, reading: reading)
+    }
+
+    private func use(_ reading: HealthTemperatureReading) {
+        pickedCelsius = reading.celsius
+        temperatureText = unit.format(celsius: reading.celsius)
+        let minutes = reading.minutes()
+        temperatureTime = Calendar.current.date(byAdding: .minute, value: minutes, to: draft.date.date()) ?? reading.date
+    }
+
+    private func turnOnHealthTemperatures() {
+        #if os(iOS) && !CANA_MESSAGES
+        Task {
+            try? await HealthReader.shared.requestAuthorization()
+            healthTemperaturesOn = true
+        }
+        #endif
+    }
+
+    private func loadHealthReadings() async {
+        #if os(iOS) && !CANA_MESSAGES
+        guard session.canReadHealthTemperatures, healthTemperaturesOn else {
+            healthReadings = []
+            healthReadingsLoaded = false
+            return
+        }
+        let day = draft.date
+        let found = await HealthReader.shared.readings(on: day)
+        guard day == draft.date else { return }
+        healthReadings = found
+        healthReadingsLoaded = true
+        #endif
     }
 
     private var hormoneSection: some View {
@@ -287,6 +393,8 @@ struct LogDayView: View {
     // MARK: Load / save
 
     private var parsedTemperature: Double? {
+        // A reading picked from Apple Health keeps its exact value while the field shows it.
+        if let picked = pickedCelsius, temperatureText == unit.format(celsius: picked) { return picked }
         let text = temperatureText.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
         guard let value = Double(text) else { return nil }
         let celsius = unit.toCelsius(value)
@@ -297,6 +405,7 @@ struct LogDayView: View {
         draft = session.entry(for: day)
         startsCycle = session.isCycleStart(day)
         userTouchedCycleToggle = false
+        pickedCelsius = draft.temperatureCelsius
         temperatureText = draft.temperatureCelsius.map { unit.format(celsius: $0) } ?? ""
         let minutes = draft.temperatureMinutes ?? 6 * 60
         temperatureTime = Calendar.current.date(byAdding: .minute, value: minutes, to: day.date()) ?? .now

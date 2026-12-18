@@ -390,3 +390,60 @@ let highTemps: [Double?] = [36.6, 36.7, 36.7, 36.8, 36.7, 36.8, 36.7, 36.8]
     let long = String(repeating: "a", count: ChartTitle.maxLength + 20)
     #expect(ChartTitle.clean(long)?.count == ChartTitle.maxLength)
 }
+
+// MARK: - Temperatures from Apple Health
+
+private let utc: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "UTC")!
+    return c
+}()
+
+private func reading(
+    _ id: String, _ celsius: Double, _ hour: Int, _ minute: Int = 0,
+    _ kind: HealthTemperatureReading.Kind = .basal, day: Int = 1
+) -> HealthTemperatureReading {
+    let date = utc.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour, minute: minute))!
+    return HealthTemperatureReading(id: id, celsius: celsius, date: date, kind: kind, source: "Thermometer")
+}
+
+@Test func healthTemperatureSuggestsTheFirstBasalReading() {
+    let readings = [
+        reading("later", 36.6, 7, 30),
+        reading("body", 36.4, 5, 50, .body),
+        reading("first", 36.5, 6, 5),
+    ]
+    #expect(HealthTemperatures.suggested(readings, calendar: utc)?.id == "first")
+}
+
+@Test func healthTemperatureFallsBackToAMorningBodyTemperature() {
+    let readings = [
+        reading("afternoon", 37.0, 15, 0, .body),
+        reading("morning", 36.5, 6, 30, .body),
+    ]
+    #expect(HealthTemperatures.suggested(readings, calendar: utc)?.id == "morning")
+    #expect(HealthTemperatures.suggested([reading("afternoon", 37.0, 15, 0, .body)], calendar: utc) == nil)
+}
+
+@Test func healthTemperatureListsTheDayWithTheSuggestionFirst() {
+    let readings = [
+        reading("body", 36.4, 5, 50, .body),
+        reading("basal", 36.5, 6, 5),
+        reading("evening", 37.1, 20, 0, .body),
+        reading("nextDay", 36.6, 6, 0, day: 2),
+        reading("typo", 3.65, 6, 10),
+    ]
+    let shown = HealthTemperatures.forDay(readings, on: LocalDate(year: 2026, month: 3, day: 1), calendar: utc)
+    #expect(shown.map(\.id) == ["basal", "body", "evening"])
+    #expect(HealthTemperatures.forDay([], on: LocalDate(year: 2026, month: 3, day: 1), calendar: utc).isEmpty)
+}
+
+@Test func healthTemperatureRecognizesAPickedReading() {
+    let r = reading("basal", TemperatureUnit.fahrenheit.toCelsius(97.92), 6, 5)
+    #expect(r.minutes(calendar: utc) == 6 * 60 + 5)
+    #expect(HealthTemperatures.matches(celsius: r.celsius, at: r.date.addingTimeInterval(-40), reading: r))
+    // 97.9 °F typed from a 97.92 °F reading.
+    #expect(HealthTemperatures.matches(celsius: TemperatureUnit.fahrenheit.toCelsius(97.9), at: r.date, reading: r))
+    #expect(!HealthTemperatures.matches(celsius: 36.8, at: r.date, reading: r))
+    #expect(!HealthTemperatures.matches(celsius: r.celsius, at: r.date.addingTimeInterval(3600), reading: r))
+}
