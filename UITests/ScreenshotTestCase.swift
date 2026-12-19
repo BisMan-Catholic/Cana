@@ -21,8 +21,13 @@ class ScreenshotTestCase: XCTestCase {
         // can otherwise come up with no window at all.
         app.launchArguments += ["-ApplePersistenceIgnoreState", "YES"]
         #endif
-        if reuse, app.state != .notRunning, app.state != .unknown {
-            app.activate()
+        if reuse {
+            let state = app.state
+            if state != .notRunning, state != .unknown {
+                app.activate()
+            } else {
+                app.launch()
+            }
         } else {
             app.launch()
         }
@@ -46,7 +51,8 @@ class ScreenshotTestCase: XCTestCase {
     func warmUp(seconds: UInt32 = 20, quit: Bool = true) {
         XCTExpectFailure("The first launch on a fresh simulator can be slow", strict: false)
         let app = launch()
-        sleep(seconds)
+        // Pump the run loop instead of blocking @MainActor with sleep().
+        RunLoop.current.run(until: Date().addingTimeInterval(TimeInterval(seconds)))
         if quit { app.terminate() }
     }
 
