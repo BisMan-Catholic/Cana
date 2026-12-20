@@ -49,18 +49,37 @@ Repeat this whenever the Core Data model changes.
 
 ## Shipping a version
 
-Releases follow the steps in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github#releases): the release commit bumps `MARKETING_VERSION` and dates the CHANGELOG section, you publish the draft release, and **TestFlight** uploads two builds:
+Each version has its own release branch, such as `release/1.2` for 1.2.0, made from `main`. Work for that version goes into the release branch by pull request, and `main` keeps matching what's on the App Store until the version is ready.
+
+### Starting a version
+
+1. Make the branch from `main`: `git switch -c release/X.Y origin/main`.
+2. On the branch, set `MARKETING_VERSION` in `project.yml` to the new version and add its CHANGELOG section, `## [X.Y.Z] - Unreleased`, so TestFlight builds carry the new version.
+3. Point each feature or fix pull request for that version at the release branch.
+
+### TestFlight builds
+
+New builds come from running the workflow by hand, not from pushing. Run **Actions → TestFlight → Run workflow**, pick the release branch under **Use workflow from**, and leave **version** blank (or pick one platform). It builds that branch with its `MARKETING_VERSION`, and the build number goes up with every run, so App Store Connect takes each one as a new build of that version. Each run uploads two builds:
 
 - **iOS:** the iPhone and iPad app, with the Apple Watch app and widgets inside (the run fails if the Watch app is missing)
 - **macOS:** the Mac app, with its widgets inside
 
-then calls **Screenshots** to capture and upload the App Store screenshots of that version.
+then calls **Screenshots** to capture and upload the App Store screenshots of that version. The upload is skipped with a warning while the version isn't in App Store Connect yet, or is in review.
 
-### A new build of the same version
+This works until that version is released on the App Store; after that, start the next version.
 
-To get changes on `main` into TestFlight without a new version, run **Actions → TestFlight → Run workflow** on `main` with **version** left blank (or pick one platform). It builds `main` with the `MARKETING_VERSION` already in `project.yml`, and the build number goes up with every run, so App Store Connect takes it as a new build of that version. This works until that version is released on the App Store; after that, ship a new version.
+### Releasing the version
 
-A push to `main` without a version bump leaves a draft for the next patch version that says its CHANGELOG section is missing. Leave it unpublished.
+When the version is ready for the App Store:
+
+1. Open a pull request from the release branch into `main` and merge it.
+2. On `main`, date the version's CHANGELOG section (`## [X.Y.Z] - YYYY-MM-DD`) and push. **Draft release** creates the draft `vX.Y.Z`.
+3. Publish the draft release. Publishing creates the tag, and **TestFlight** builds the tag from `main`. Its release check fails unless the tag matches `project.yml`, the CHANGELOG section is dated and the tag is on `main`.
+4. Delete the release branch.
+
+The rest follows the steps in [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github#releases).
+
+A fix that goes straight to `main` without a version bump leaves a draft for the next patch version that says its CHANGELOG section is missing. Leave it unpublished.
 
 If the change touched the Core Data model, deploy the CloudKit schema to Production (see **CloudKit production schema** above) before testing the build.
 
