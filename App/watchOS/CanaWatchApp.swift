@@ -34,6 +34,8 @@ struct CanaWatchApp: App {
 
 final class WatchAppDelegate: NSObject, WKApplicationDelegate {
     func applicationDidFinishLaunching() {
+        // Screenshot mode has no iCloud or push notifications.
+        guard !ScreenshotMode.isActive else { return }
         WKApplication.shared().registerForRemoteNotifications()
     }
 }
