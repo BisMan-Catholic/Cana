@@ -14,6 +14,7 @@ Cana doesn't collect, store or share any of your data with the developer or with
 - **Mail**, only when you choose to email a cycle to a provider. You see and send the email yourself.
 - **Messages**, only when you choose to send a cycle or a charted day from Cana's iMessage app. It goes in the message field and you send it yourself. A day bubble shows the day's observations, never intercourse.
 - **Notifications**, only if you turn on the daily reminder.
+- **Alarms**, only if you turn on Ring as an alarm for the daily reminder.
 - **Files**, only the files you choose to import or export.
 
 **No tracking.** There are no analytics, ads, tracking or third-party SDKs.

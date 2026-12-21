@@ -6,6 +6,10 @@ All notable changes to Cana are documented here. The format follows
 
 ## [1.2.0] - Unreleased
 
+### Added
+- A Time Sensitive setting for the daily reminder in Settings › Reminders. It lets the reminder through Focus and keeps it on the Lock Screen longer, and still stays quiet in silent mode
+- Ring as an alarm, an optional setting for the daily reminder on iPhone and iPad. It's off unless you turn it on. Cana then rings a real alarm at your reminder time, through silent mode and Focus, with a Chart now button that opens today's entry. It skips days that are already charted, like the reminder, and shows on a paired Apple Watch too. Cana asks for permission to set alarms the first time you turn it on
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

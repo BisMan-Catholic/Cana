@@ -7,6 +7,12 @@ struct SettingsView: View {
     @Environment(ChartSession.self) private var session
     @AppStorage(ReminderService.enabledKey) private var remindersOn = false
     @AppStorage(ReminderService.minutesKey) private var reminderMinutes = 21 * 60
+    @AppStorage(ReminderService.timeSensitiveKey) private var reminderTimeSensitive = false
+    #if os(iOS) && canImport(AlarmKit)
+    @AppStorage(ReminderAlarms.enabledKey) private var reminderAlarmOn = false
+    /// Cana isn't allowed to set alarms, so the alarm setting was turned back off.
+    @State private var alarmsNotAllowed = false
+    #endif
     #if os(iOS)
     @AppStorage(HealthSync.enabledKey) private var healthOn = false
     @AppStorage("cana.health.readTemperatures") private var healthTemperaturesOn = false
@@ -208,14 +214,51 @@ struct SettingsView: View {
                         let c = Calendar.current.dateComponents([.hour, .minute], from: d)
                         reminderMinutes = (c.hour ?? 21) * 60 + (c.minute ?? 0)
                     }), displayedComponents: .hourAndMinute)
+                Toggle("Time Sensitive", isOn: $reminderTimeSensitive)
+                #if os(iOS) && canImport(AlarmKit)
+                Toggle("Ring as an alarm", isOn: $reminderAlarmOn)
+                #endif
             }
         } header: {
             Text("Reminders")
         } footer: {
-            Text(session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations, skipped on days already charted." : "A nudge to chart before bed, skipped on days already charted.")
+            Text(remindersFooter)
         }
         .onChange(of: remindersOn) { _, _ in ReminderService.refresh(from: session, force: true) }
         .onChange(of: reminderMinutes) { _, _ in ReminderService.refresh(from: session, force: true) }
+        .onChange(of: reminderTimeSensitive) { _, _ in ReminderService.refresh(from: session, force: true) }
+        #if os(iOS) && canImport(AlarmKit)
+        .onAppear { alarmsNotAllowed = reminderAlarmOn && !ReminderAlarms.isAuthorized }
+        .onChange(of: reminderAlarmOn) { _, isOn in
+            guard isOn else {
+                ReminderService.refresh(from: session, force: true)
+                return
+            }
+            Task {
+                if await ReminderAlarms.requestAuthorization() {
+                    alarmsNotAllowed = false
+                } else {
+                    alarmsNotAllowed = true
+                    reminderAlarmOn = false
+                }
+                ReminderService.refresh(from: session, force: true)
+            }
+        }
+        #endif
+    }
+
+    private var remindersFooter: String {
+        var lines = [session.role == .husband ? "A nudge to ask \(session.wifeName) about her observations, skipped on days already charted." : "A nudge to chart before bed, skipped on days already charted."]
+        guard remindersOn else { return lines[0] }
+        lines.append("Time Sensitive lets the reminder through Focus and keeps it on the Lock Screen longer. It still stays quiet in silent mode.")
+        #if os(iOS) && canImport(AlarmKit)
+        if alarmsNotAllowed {
+            lines.append("Cana isn't allowed to set alarms. To ring as an alarm, allow Alarms for Cana in the Settings app, under Apps › Cana.")
+        } else {
+            lines.append("Ring as an alarm rings through silent mode and Focus instead, with a Chart now button that opens today's entry. It's for this iPhone or iPad only, and also shows on a paired Apple Watch.")
+        }
+        #endif
+        return lines.joined(separator: "\n\n")
     }
 
     #if DEBUG
