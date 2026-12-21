@@ -14,7 +14,7 @@ Both share the bundle ID set by `APP_BUNDLE_ID` in `project.yml`.
 In **Certificates, Identifiers & Profiles**:
 
 1. **App IDs:** `APP_BUNDLE_ID`, `APP_BUNDLE_ID.watchkitapp`, `APP_BUNDLE_ID.watchkitapp.widgets`, `APP_BUNDLE_ID.widgets` and `APP_BUNDLE_ID.messages`.
-   - Enable **iCloud (CloudKit)**, **Push Notifications**, **HealthKit** and **App Groups** on the app.
+   - Enable **iCloud (CloudKit)**, **Push Notifications**, **HealthKit**, **App Groups** and **Time Sensitive Notifications** on the app.
    - Enable **iCloud**, **Push Notifications** and **App Groups** on the Watch app, and **App Groups** on the Watch face widgets (`.watchkitapp.widgets`).
    - Enable **App Groups** on the widgets. The iPhone and Mac widgets share this one App ID, as the iPhone and Mac apps share theirs.
    - Enable **iCloud (CloudKit)** and **App Groups** on the iMessage app.

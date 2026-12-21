@@ -103,6 +103,8 @@ targets:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
         com.apple.security.application-groups: [$(APP_GROUP_ID)]
+        # Lets the daily reminder through Focus when Time Sensitive is on in Settings.
+        com.apple.developer.usernotifications.time-sensitive: true
     info:
       path: App/iOS/Info.plist
       properties:
@@ -128,6 +130,7 @@ targets:
         UIBackgroundModes: [remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [$(APP_BUNDLE_ID).healthsync]
         NSHealthUpdateUsageDescription: "Cana saves the cycle you chart to Apple Health: period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results, and sexual activity."
+        NSAlarmKitUsageDescription: "If you turn on Ring as an alarm in Settings › Reminders, Cana rings an alarm at your reminder time on days that aren't charted yet."
         NSHealthShareUsageDescription: "If you turn it on, Cana reads basal body temperature and body temperature so you can pick a reading for the day you're charting. Only the reading you pick is saved, as part of your chart."
     settings:
       base:
@@ -156,6 +159,8 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
+        # Lets the daily reminder through Focus when Time Sensitive is on in Settings.
+        com.apple.developer.usernotifications.time-sensitive: true
         com.apple.developer.aps-environment: development
         com.apple.developer.icloud-services: [CloudKit]
         com.apple.developer.icloud-container-identifiers: [$(ICLOUD_CONTAINER_ID)]

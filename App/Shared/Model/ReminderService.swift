@@ -9,12 +9,17 @@ import UserNotifications
 /// one repeating reminder, so a day that's already charted (by either spouse)
 /// is left out. The days are scheduled again whenever the chart changes or
 /// Cana opens, so the window keeps rolling forward.
+///
+/// Two settings make it harder to miss: Time Sensitive lets the notification
+/// through Focus, and on iPhone and iPad the reminder can ring as an alarm
+/// instead (`ReminderAlarms`).
 enum ReminderService {
     /// The repeating reminder from before 1.1.0 used this identifier; each day's
     /// reminder now adds the date to it.
     static let identifier = "cana.daily-reminder"
     static let enabledKey = "cana.reminder.enabled"
     static let minutesKey = "cana.reminder.minutes"
+    static let timeSensitiveKey = "cana.reminder.time-sensitive"
 
     /// How many days ahead to schedule. iOS keeps at most 64 pending
     /// notifications per app, and Cana schedules no others.
@@ -24,6 +29,17 @@ enum ReminderService {
     static var minutes: Int {
         let v = UserDefaults.standard.integer(forKey: minutesKey)
         return v == 0 ? 21 * 60 : v
+    }
+    static var isTimeSensitive: Bool { UserDefaults.standard.bool(forKey: timeSensitiveKey) }
+
+    /// Whether this device rings an alarm instead of showing a notification: the setting
+    /// is on and Cana is allowed to set alarms. Only on iPhone and iPad.
+    static var ringsAsAlarm: Bool {
+        #if os(iOS) && !CANA_MESSAGES && canImport(AlarmKit)
+        ReminderAlarms.isEnabled && ReminderAlarms.isAuthorized
+        #else
+        false
+        #endif
     }
 
     /// What the scheduled reminders were last built from, to skip work when nothing changed.
@@ -36,6 +52,8 @@ enum ReminderService {
         var wifeName: String
         var enabled: Bool
         var minutes: Int
+        var timeSensitive: Bool
+        var alarm: Bool
         var today: LocalDate
         var charted: Set<LocalDate>
     }
@@ -56,6 +74,8 @@ enum ReminderService {
             wifeName: session.wifeName,
             enabled: isEnabled,
             minutes: minutes,
+            timeSensitive: isTimeSensitive,
+            alarm: ringsAsAlarm,
             today: today,
             charted: Set(charted)
         )
@@ -77,8 +97,35 @@ enum ReminderService {
         let pending = await center.pendingNotificationRequests()
         let ours = pending.map(\.identifier).filter { $0 == identifier || $0.hasPrefix(identifier + ".") }
         center.removePendingNotificationRequests(withIdentifiers: ours)
+        #if os(iOS) && !CANA_MESSAGES && canImport(AlarmKit)
+        ReminderAlarms.cancelAll()
+        #endif
 
         guard plan.enabled, let role = plan.role, role != .provider else { return }
+
+        // The days still to remind about: not charted, and the reminder time still ahead.
+        let now = Date()
+        let days: [(day: LocalDate, when: DateComponents, fire: Date)] = (0..<daysAhead).compactMap { offset in
+            let day = plan.today.adding(days: offset)
+            guard !plan.charted.contains(day) else { return nil }
+            var when = DateComponents()
+            when.year = day.year
+            when.month = day.month
+            when.day = day.day
+            when.hour = plan.minutes / 60
+            when.minute = plan.minutes % 60
+            guard let fire = Calendar.current.date(from: when), fire > now else { return nil }
+            return (day, when, fire)
+        }
+
+        #if os(iOS) && !CANA_MESSAGES && canImport(AlarmKit)
+        if plan.alarm {
+            let title = role == .husband ? "Chart with \(plan.wifeName)" : "Time to chart"
+            await ReminderAlarms.schedule(at: days.map(\.fire), title: LocalizedStringResource(stringLiteral: title))
+            return
+        }
+        #endif
+
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted, lastPlan == plan else { return }
 
@@ -91,21 +138,13 @@ enum ReminderService {
             content.body = "Time to chart today's observations."
         }
         content.sound = .default
+        // Time Sensitive breaks through Focus and stays on the Lock Screen longer.
+        // It still follows silent mode, and people can turn it off for Cana in Settings.
+        content.interruptionLevel = plan.timeSensitive ? .timeSensitive : .active
 
-        let now = Date()
-        for offset in 0..<daysAhead {
-            let day = plan.today.adding(days: offset)
-            guard !plan.charted.contains(day) else { continue }
-            var when = DateComponents()
-            when.year = day.year
-            when.month = day.month
-            when.day = day.day
-            when.hour = plan.minutes / 60
-            when.minute = plan.minutes % 60
-            // Today's reminder time may already have passed.
-            guard let fire = Calendar.current.date(from: when), fire > now else { continue }
-            let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
-            let request = UNNotificationRequest(identifier: "\(identifier).\(day)", content: content, trigger: trigger)
+        for item in days {
+            let trigger = UNCalendarNotificationTrigger(dateMatching: item.when, repeats: false)
+            let request = UNNotificationRequest(identifier: "\(identifier).\(item.day)", content: content, trigger: trigger)
             try? await center.add(request)
         }
     }
