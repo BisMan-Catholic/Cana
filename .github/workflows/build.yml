@@ -1,5 +1,8 @@
 name: Build
 
+# One Build for every platform: the Apple apps and the Android app each run in their
+# own job with their shared workflow, and only when their part of the repository changed
+# (a schedule or a run by hand builds both).
 on:
   push:
     branches: [main]
@@ -13,7 +16,17 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  changes:
+    uses: BisMan-Catholic/.github/.github/workflows/changes.yml@main
+    with:
+      areas: |
+        apple: ** !android/**
+        android: android/** .github/workflows/build.yml
+
+  apple:
+    name: Apple
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).apple
     uses: BisMan-Catholic/.github/.github/workflows/app-build.yml@main
     with:
       targets: |
@@ -21,3 +34,18 @@ jobs:
         CanaMac macOS
         CanaWatch watchOS
       swift-packages: Packages/CanaKit
+
+  android:
+    name: Android
+    needs: changes
+    if: fromJSON(needs.changes.outputs.areas).android
+    uses: BisMan-Catholic/.github/.github/workflows/android-build.yml@main
+    with:
+      working-directory: android
+    # The CloudKit API tokens and sign-in callback, compiled into the app, so the debug APK this
+    # run keeps can sign in to iCloud. They never go in git.
+    secrets:
+      GRADLE_PROPERTIES: |
+        CLOUDKIT_API_TOKEN_DEV=${{ secrets.CLOUDKIT_API_TOKEN_DEV }}
+        CLOUDKIT_API_TOKEN=${{ secrets.CLOUDKIT_API_TOKEN }}
+        CLOUDKIT_CALLBACK_URL=${{ secrets.CLOUDKIT_CALLBACK_URL }}
