@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="cana_navy">#122650</color>
+    <color name="cana_icon_background">#122650</color>
+    <color name="cana_teal">#33B3B0</color>
+    <color name="cana_leaf">#9BE7DC</color>
+    <color name="cana_heart">#EE6B66</color>
+    <color name="window_background">#FFFFFF</color>
+</resources>

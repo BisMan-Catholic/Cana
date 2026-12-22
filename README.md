@@ -81,6 +81,7 @@ App/
   iOS/ macOS/ watchOS/ Widgets/ Messages/   app entry points (Widgets/ builds the iPhone, Mac and Watch face widgets)
   Resources/    asset catalog (icons, logo), privacy manifest
 Packages/CanaKit/   method rules, notation, CSV — plain Swift with unit tests
+android/            Cana for Android (preview): reads the same iCloud chart
 UITests/            App Store screenshot tests (iPhone, iPad, Watch, Mac)
 fastlane/           TestFlight → App Store submission and screenshot upload
 Design/             logo source (SVG) — scripts/render-icons.sh renders the icons
@@ -120,6 +121,10 @@ swift test --package-path Packages/CanaKit
 ```
 
 CI (**Build**) runs the rules tests on Linux and macOS, and builds all three apps and their screenshot UI tests.
+
+### Android
+
+`android/` holds a preview of Cana for Android. It signs in to iCloud with the person's Apple Account through CloudKit Web Services and shows the same chart, with a Kotlin port of CanaKit's rules. It reads the chart and doesn't change it yet. Setup and how it works are in [android/README.md](android/README.md).
 
 ### Data model
 
