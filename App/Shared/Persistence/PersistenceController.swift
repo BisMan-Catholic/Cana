@@ -85,8 +85,7 @@ final class PersistenceController: @unchecked Sendable {
         ) { [weak self] note in
             guard let self,
                   let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                    as? NSPersistentCloudKitContainer.Event,
-                  event.endDate != nil else { return }
+                    as? NSPersistentCloudKitContainer.Event else { return }
             let store = event.storeIdentifier == self.sharedStore?.identifier ? "Shared" : "Private"
             self.syncStatus.record(event, store: store)
         }
@@ -169,6 +168,42 @@ final class PersistenceController: @unchecked Sendable {
             Self.log.error("Save failed: \(error.localizedDescription, privacy: .public)")
             context.rollback()
         }
+    }
+
+    // MARK: Sync Now
+
+    enum SyncNowResult {
+        /// iCloud finished an import or export after the tap.
+        case synced(SyncStatus.Entry)
+        /// Changes were saved, but iCloud hasn't sent them yet.
+        case waiting
+        /// Nothing was waiting to send and iCloud reported nothing new.
+        case upToDate
+        case unavailable(String)
+    }
+
+    /// Settings › iCloud Sync › Sync Now. Core Data's iCloud sync has no call that forces a
+    /// full sync: it sends changes after each save, and checks iCloud for new ones when the
+    /// app opens or comes back to the front and when iCloud says something changed. So this
+    /// saves anything not yet saved, which asks it to send, then waits for iCloud to report
+    /// an import or export (including one already running) and returns what happened.
+    @MainActor
+    func syncNow() async -> SyncNowResult {
+        guard !isInMemory else { return .unavailable("iCloud isn't used in this mode.") }
+        let account = try? await ckContainer.accountStatus()
+        guard account == .available else {
+            return .unavailable(account == .noAccount
+                ? "Sign in to iCloud on this device to sync."
+                : "iCloud isn't available on this device right now.")
+        }
+        let start = Date.now
+        let hadChanges = viewContext.hasChanges
+        save()
+        let busy = hadChanges || syncStatus.isSyncing
+        if let entry = await syncStatus.nextResult(after: start, timeout: busy ? 30 : 10) {
+            return .synced(entry)
+        }
+        return hadChanges ? .waiting : .upToDate
     }
 
     // MARK: Sharing helpers
