@@ -95,7 +95,10 @@ it keeps its own iCloud sign-in and can sit next to the release build on one pho
 its token still builds, and says iCloud isn't set up.
 
 CI (**Android build**) runs the tests, lint and both builds with the shared workflow in
-[BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github). It builds without a token.
+[BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github). It passes the repository
+secrets `CLOUDKIT_API_TOKEN_DEV`, `CLOUDKIT_API_TOKEN` and `CLOUDKIT_CALLBACK_URL` to the build
+(as the shared workflow's `GRADLE_PROPERTIES` secret), so the **debug-apk** artifact it keeps is
+Cana Dev, ready to sign in to Development. Pull requests from forks build without them.
 
 ## Requirements
 
