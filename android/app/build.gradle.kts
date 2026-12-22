@@ -4,19 +4,21 @@ plugins {
 }
 
 /**
- * iCloud settings. The container and environment are in gradle.properties. The CloudKit API token and
- * its sign-in callback URL come from CloudKit Console and never go in git: set canaCloudKitApiToken
- * and canaCloudKitCallbackUrl in ~/.gradle/gradle.properties (or pass -P), or the
- * CANA_CLOUDKIT_API_TOKEN and CANA_CLOUDKIT_CALLBACK_URL environment variables. Without a token the
- * app builds and runs, and says that iCloud isn't set up in this build.
+ * iCloud settings. The container is in gradle.properties. Each build type uses its own CloudKit
+ * environment, as Xcode builds do: debug builds read and sign in to Development with
+ * CLOUDKIT_API_TOKEN_DEV, and release builds to Production (the TestFlight and App Store data) with
+ * CLOUDKIT_API_TOKEN. A CloudKit API token works only in the environment it was made in.
+ *
+ * The tokens and the sign-in callback URL (CLOUDKIT_CALLBACK_URL, set on both tokens) come from
+ * CloudKit Console and never go in git: set them in ~/.gradle/gradle.properties, pass them with -P,
+ * or set environment variables of the same names. A build without its token still builds and runs,
+ * and says that iCloud isn't set up in it.
  */
-fun setting(property: String, env: String): String =
-    providers.gradleProperty(property).orElse(providers.environmentVariable(env)).orElse("").get()
+fun setting(name: String): String =
+    providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orElse("").get()
 
 val cloudKitContainer: String = providers.gradleProperty("canaCloudKitContainer").get()
-val cloudKitEnvironment: String = providers.gradleProperty("canaCloudKitEnvironment").get()
-val cloudKitApiToken = setting("canaCloudKitApiToken", "CANA_CLOUDKIT_API_TOKEN")
-val cloudKitCallbackUrl = setting("canaCloudKitCallbackUrl", "CANA_CLOUDKIT_CALLBACK_URL")
+val cloudKitCallbackUrl = setting("CLOUDKIT_CALLBACK_URL")
 
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
@@ -35,8 +37,6 @@ android {
         versionCode = providers.gradleProperty("ckVersionCode").get().toInt()
         versionName = providers.gradleProperty("ckVersionName").get()
         buildConfigField("String", "CLOUDKIT_CONTAINER", quoted(cloudKitContainer))
-        buildConfigField("String", "CLOUDKIT_ENVIRONMENT", quoted(cloudKitEnvironment))
-        buildConfigField("String", "CLOUDKIT_API_TOKEN", quoted(cloudKitApiToken))
         buildConfigField("String", "CLOUDKIT_CALLBACK_URL", quoted(cloudKitCallbackUrl))
     }
 
@@ -54,7 +54,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Development data, so testing never touches real charts. Its own app ID keeps its
+            // iCloud sign-in apart from the release build's, and lets both be installed at once.
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "CLOUDKIT_ENVIRONMENT", quoted("development"))
+            buildConfigField("String", "CLOUDKIT_API_TOKEN", quoted(setting("CLOUDKIT_API_TOKEN_DEV")))
+        }
         release {
+            buildConfigField("String", "CLOUDKIT_ENVIRONMENT", quoted("production"))
+            buildConfigField("String", "CLOUDKIT_API_TOKEN", quoted(setting("CLOUDKIT_API_TOKEN")))
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

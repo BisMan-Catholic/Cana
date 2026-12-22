@@ -37,33 +37,43 @@ checked in the Development environment before Production.
 
 ### CloudKit Console (one time)
 
-1. Open [CloudKit Console](https://icloud.developer.apple.com/dashboard), pick the container
-   `iCloud.com.bismanautomations.cana` and the **Production** environment.
-2. Under **Tokens & Keys** (API Access), add an **API token**. Name it for Android, and set its
-   **Sign In Callback** to a URL on a domain you control, such as
+Each build type reads its own CloudKit environment, as Xcode builds do: **debug** builds read
+**Development** (what debug builds of the Apple app chart), and **release** builds read
+**Production** (TestFlight and App Store data). An API token works only in its own environment, so
+make one in each:
+
+1. Open [CloudKit Console](https://icloud.developer.apple.com/dashboard) and pick the container
+   `iCloud.com.bismanautomations.cana`.
+2. In the **Development** environment, under **Tokens & Keys** (API Access), add an **API token**
+   for Android. Set its **Sign In Callback** to a URL on a domain you control, such as
    `https://example.com/cana-android-sign-in`. The page doesn't have to exist: the app catches it.
-3. Leave **Allowed Origins** open (the app isn't a web page, so it sends no origin to match).
+   Leave **Allowed Origins** open (the app isn't a web page, so it sends no origin to match).
+3. Do the same in the **Production** environment, with the same callback URL.
 
 ### Building
 
 Requires JDK 21 and the Android SDK (Android Studio installs both).
 
-Put the token and callback in `~/.gradle/gradle.properties`, never in this repo:
+Put the tokens and callback in `~/.gradle/gradle.properties`, never in this repo (or pass them
+with `-P`, or set environment variables of the same names):
 
 ```
-canaCloudKitApiToken=YOUR_API_TOKEN
-canaCloudKitCallbackUrl=https://example.com/cana-android-sign-in
+CLOUDKIT_API_TOKEN_DEV=YOUR_DEVELOPMENT_API_TOKEN
+CLOUDKIT_API_TOKEN=YOUR_PRODUCTION_API_TOKEN
+CLOUDKIT_CALLBACK_URL=https://example.com/cana-android-sign-in
 ```
 
 Then, from this folder:
 
 ```sh
 ./gradlew test                 # core tests (rules, iCloud client)
-./gradlew :app:assembleDebug   # the app
+./gradlew :app:assembleDebug   # Cana Dev: Development data
+./gradlew :app:assembleRelease # Cana: Production data
 ```
 
-Without a token the app still builds, and says iCloud isn't set up. Pass
-`-PcanaCloudKitEnvironment=development` to try the Development environment.
+The debug build is called **Cana Dev** and has its own app ID (`com.bismancatholic.cana.debug`), so
+it keeps its own iCloud sign-in and can sit next to the release build on one phone. A build without
+its token still builds, and says iCloud isn't set up.
 
 CI (**Android build**) runs the tests, lint and both builds with the shared workflow in
 [BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github). It builds without a token.
