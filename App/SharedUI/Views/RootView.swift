@@ -53,31 +53,43 @@ struct RootView: View {
 
 struct MainTabs: View {
     @Environment(ChartSession.self) private var session
+    @AppStorage(TabOrder.key) private var savedOrder = ""
+    @State private var selection: MainTab
+
+    init() {
+        _selection = State(initialValue: TabOrder.saved.first ?? .today)
+    }
+
+    /// The tabs in the order set in Settings › Tab Order, leaving out Shared with me
+    /// until someone has sent a cycle.
+    private var tabs: [MainTab] {
+        TabOrder.decode(savedOrder).filter { session.showsTab($0) }
+    }
 
     var body: some View {
-        TabView {
-            Tab("Today", systemImage: "sun.horizon") {
-                NavigationStack { TodayView() }
-            }
-            Tab("Chart", systemImage: "chart.dots.scatter") {
-                NavigationStack { ChartScreen() }
-            }
-            Tab("Cycles", systemImage: "calendar") {
-                NavigationStack { CyclesView() }
-            }
-            Tab("Share", systemImage: "person.2") {
-                NavigationStack { ShareHubView() }
-            }
-            if !session.receivedSnapshots.isEmpty {
-                Tab("Shared with me", systemImage: "tray") {
-                    NavigationStack { ProviderHomeView() }
+        TabView(selection: $selection) {
+            ForEach(tabs) { tab in
+                Tab(tab.title, systemImage: tab.systemImage, value: tab) {
+                    NavigationStack { screen(for: tab) }
                 }
-            }
-            Tab("Settings", systemImage: "gearshape") {
-                NavigationStack { SettingsView() }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .modifier(DuplicateChartsAlert())
+        .onChange(of: tabs) { _, tabs in
+            if !tabs.contains(selection), let first = tabs.first { selection = first }
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for tab: MainTab) -> some View {
+        switch tab {
+        case .today: TodayView()
+        case .chart: ChartScreen()
+        case .cycles: CyclesView()
+        case .share: ShareHubView()
+        case .sharedWithMe: ProviderHomeView()
+        case .settings: SettingsView()
+        }
     }
 }
