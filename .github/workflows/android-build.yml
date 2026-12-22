@@ -1,4 +1,4 @@
-# Repo-specific: only Cana has an Android app (android/), built with the shared Android workflow.
+# Builds and tests the Android app (android/) on changes to it, with the shared Android workflow.
 name: Android build
 
 on:

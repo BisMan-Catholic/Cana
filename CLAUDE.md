@@ -29,9 +29,9 @@ changing anything.
   screenshot mode (`App/Shared/ScreenshotMode.swift`: in-memory demo data, no
   iCloud or Health).
 - `Design/`: logo and icon sources; `scripts/render-icons.sh` renders them.
-- `scripts/upload_imessage_screenshots.py`: uploads the iMessage app's
-  screenshots (deliver doesn't know their sizes); Screenshots runs it after
-  the regular upload.
+- The iMessage app's screenshots are uploaded by the shared Screenshots
+  workflow (`imessage-screenshots: true`) after the regular upload, since
+  deliver doesn't know their sizes.
 - `scripts/setup-cloudkit-schema.sh`: creates the CloudKit schema (including
   `cloudkit.share`) in Development for deploying to Production.
 - `docs/RELEASING.md`: Cana's own release setup. `README.md` is user
