@@ -12,6 +12,7 @@ import com.bismancatholic.cana.core.CloudKitClient
 import com.bismancatholic.cana.core.CloudKitConfig
 import com.bismancatholic.cana.core.CloudSnapshot
 import com.bismancatholic.cana.core.DayEntry
+import com.bismancatholic.cana.core.DemoCharts
 import com.bismancatholic.cana.core.WebAuthCallback
 import com.bismancatholic.cana.core.recordKey
 import com.bismancatholic.cana.data.SecureStore
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** What the app shows. */
 sealed interface UiState {
@@ -28,11 +30,23 @@ sealed interface UiState {
     data object Working : UiState
     /** Apple's sign-in page is open. */
     data class SigningIn(val url: String) : UiState
-    data class Charts(val snapshot: CloudSnapshot, val chart: ChartData?, val refreshing: Boolean = false, val message: String? = null) : UiState
+    /** [openDay], when set, opens that day's details (the Play screenshots use it). */
+    data class Charts(
+        val snapshot: CloudSnapshot,
+        val chart: ChartData?,
+        val refreshing: Boolean = false,
+        val message: String? = null,
+        val openDay: LocalDate? = null,
+    ) : UiState
     data class Failed(val message: String) : UiState
 }
 
+/** The screens the Google Play screenshots show, each with made-up charts. */
+enum class StoreScene { CHART, DAY, TEMPERATURE, SIGN_IN }
+
 class AppModel(application: Application) : AndroidViewModel(application) {
+    /** True while the Play screenshots show made-up charts: nothing then reads, writes or signs in to iCloud. */
+    private var demo = false
     private val prefs = application.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val configured = BuildConfig.CLOUDKIT_API_TOKEN.isNotBlank() && BuildConfig.CLOUDKIT_CALLBACK_URL.isNotBlank()
     private val client = CloudKitClient(
@@ -55,8 +69,11 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
 
-    /** Whether this build can chart days (debug builds, writing to iCloud's Development data only). */
-    val canChart: Boolean = BuildConfig.CHARTING && BuildConfig.CLOUDKIT_ENVIRONMENT == "development"
+    /**
+     * Whether this build can chart days (debug builds, writing to iCloud's Development data only).
+     * Never with the Play screenshots' made-up charts, which show the app as release builds are.
+     */
+    val canChart: Boolean get() = !demo && BuildConfig.CHARTING && BuildConfig.CLOUDKIT_ENVIRONMENT == "development"
 
     /** The address Apple's sign-in page sends the browser back to, with the token on it. */
     val callbackUrl: String = BuildConfig.CLOUDKIT_CALLBACK_URL
@@ -65,7 +82,25 @@ class AppModel(application: Application) : AndroidViewModel(application) {
         if (configured && client.isSignedIn) refresh()
     }
 
+    /**
+     * Shows one of the Play screenshot screens with the made-up charts in DemoCharts. Debug builds
+     * only (MainActivity checks); from then on this model never touches iCloud.
+     */
+    fun showStoreScene(scene: StoreScene) {
+        demo = true
+        val today = LocalDate.now()
+        val snapshot = DemoCharts.snapshot(today)
+        _state.value = when (scene) {
+            StoreScene.CHART -> UiState.Charts(snapshot, snapshot.charts[0])
+            // The current cycle's Peak day.
+            StoreScene.DAY -> UiState.Charts(snapshot, snapshot.charts[0], openDay = DemoCharts.currentStart(today).plusDays(13))
+            StoreScene.TEMPERATURE -> UiState.Charts(snapshot, snapshot.charts[1])
+            StoreScene.SIGN_IN -> UiState.SignedOut()
+        }
+    }
+
     fun signIn() {
+        if (demo) return
         _state.value = UiState.Working
         viewModelScope.launch {
             _state.value = try {
@@ -99,6 +134,7 @@ class AppModel(application: Application) : AndroidViewModel(application) {
 
     /** Reloads every chart from iCloud. [notice], when given, is shown over the reloaded chart. */
     fun refresh(notice: String? = null) {
+        if (demo) return
         val current = _state.value
         _state.value = if (current is UiState.Charts) current.copy(refreshing = true, message = null) else UiState.Working
         viewModelScope.launch {
@@ -152,12 +188,16 @@ class AppModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectChart(chart: ChartData) {
-        prefs.edit().putString(KEY_CHART, chart.info.recordKey).apply()
+        if (!demo) prefs.edit().putString(KEY_CHART, chart.info.recordKey).apply()
         val current = _state.value as? UiState.Charts ?: return
         _state.value = current.copy(chart = chart)
     }
 
     fun signOut() {
+        if (demo) {
+            _state.value = UiState.SignedOut()
+            return
+        }
         client.signOut()
         prefs.edit().remove(KEY_CHART).apply()
         _state.value = UiState.SignedOut()

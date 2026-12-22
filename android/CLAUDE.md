@@ -10,8 +10,16 @@ Run Gradle from `android/`.
   `Rules.kt`, `ChartText.kt`: a line-by-line port of CanaKit (`../Packages/CanaKit`), with its
   tests in `RulesTest.kt`. `CloudKit.kt`: the CloudKit Web Services client. `CanaCloud.kt`: turns
   Core Data's mirrored records into charts, and charted days back into records (`CanaWrites`).
+  `DemoCharts.kt`: the made-up charts for the Play screenshots (the App Store screenshots' data).
 - `app/`: the Android app (Jetpack Compose). `AppModel` (state), `ui/` screens (`DayEditor` charts a day), `data/SecureStore`
   (the iCloud sign-in token, encrypted with an Android Keystore key).
+- `app/src/androidTest/`: `PlayStoreScreenshotsTest`, which the **Google Play assets** workflow runs
+  through `scripts/capture_play_store_screenshots.sh`. It opens debug builds on a `StoreScene`
+  (`MainActivity.EXTRA_STORE_SCENE`), which shows `DemoCharts` and never reads, writes or signs in
+  to iCloud. Release builds ignore it. Keep the scene names, screenshot file names and the capture
+  script's `SCREEN_NAMES` in step.
+- `scripts/`: the Play listing scripts the shared Google Play assets workflow calls, and
+  `CHANGELOG.md`: the Android release notes the Google Play workflow checks on `android-v*` tags.
 
 ## Identifiers
 

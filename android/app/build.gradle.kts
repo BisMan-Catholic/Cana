@@ -36,6 +36,8 @@ android {
         targetSdk = 36
         versionCode = providers.gradleProperty("ckVersionCode").get().toInt()
         versionName = providers.gradleProperty("ckVersionName").get()
+        // The Play screenshot test (androidTest), which the Google Play assets workflow runs.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "CLOUDKIT_CONTAINER", quoted(cloudKitContainer))
         buildConfigField("String", "CLOUDKIT_CALLBACK_URL", quoted(cloudKitCallbackUrl))
     }
@@ -109,4 +111,9 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
 }

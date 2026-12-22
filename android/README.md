@@ -100,6 +100,70 @@ secrets `CLOUDKIT_API_TOKEN_DEV`, `CLOUDKIT_API_TOKEN` and `CLOUDKIT_CALLBACK_UR
 (as the shared workflow's `GRADLE_PROPERTIES` secret), so the **debug-apk** artifact it keeps is
 Cana Dev, ready to sign in to Development. Pull requests from forks build without them.
 
+## Google Play
+
+Two workflows put the app on Google Play. Both call the shared workflows in
+[BisMan-Catholic/.github](https://github.com/BisMan-Catholic/.github), as Cathedral Knights does:
+
+- **Google Play** (`.github/workflows/android-play.yml`) runs when an `android-v<version>` tag is
+  pushed, or by hand. On a tag it first checks that the tag matches `ckVersionName` in
+  `gradle.properties`, that `CHANGELOG.md` here has a dated section for it, and that the tag is on
+  main. It then builds the release bundle (Production iCloud, read-only), signs it with the upload
+  key, keeps it as the run's **signed-release-aab** artifact for 30 days, and uploads it to the
+  **internal testing** track as a draft. The version code is the run number. Moving a build to a
+  wider track stays a step in Play Console. Android tags start with `android-`, so they never start
+  TestFlight, which runs on the Apple apps' `v*` tags.
+- **Google Play assets** (`.github/workflows/android-play-assets.yml`), run by hand, makes the
+  listing's 512 px icon and 1024 x 500 feature graphic from the Apple app's icon and mark
+  (`scripts/generate_play_store_graphics.py`), then takes screenshots on phone, 7-inch and 10-inch
+  tablet and foldable emulators (`scripts/capture_play_store_screenshots.sh`) and checks them
+  against Play's limits (`scripts/validate_play_store_screenshots.py`). The screenshots come from
+  `PlayStoreScreenshotsTest`, which opens the debug build with made-up charts (`DemoCharts` in
+  `core/`, the same couple and cycles as the App Store screenshots) and never touches iCloud. Only
+  debug builds can show them. The run keeps the assets as an artifact and never uploads them.
+
+### Secrets
+
+| Secret | Where | Value |
+| --- | --- | --- |
+| `PLAY_UPLOAD_KEYSTORE` | Organization | The upload keystore (`.jks`), base64-encoded |
+| `PLAY_UPLOAD_KEYSTORE_PASSWORD` | Organization | Its password |
+| `PLAY_UPLOAD_KEY_ALIAS` | Organization | The upload key's alias |
+| `PLAY_UPLOAD_KEY_PASSWORD` | Organization | The upload key's password |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Organization | The JSON key of the Google Cloud service account that uploads to Play |
+| `CLOUDKIT_API_TOKEN` | This repository | The Production API token (already set for the Build workflow) |
+| `CLOUDKIT_CALLBACK_URL` | This repository | The sign-in callback URL (already set for the Build workflow) |
+
+The five organization secrets are the ones Cathedral Knights already uses, so Cana uploads with the
+same upload key, which Play allows. If they're limited to selected repositories, add Cana to each.
+The Play workflow hands the two CloudKit secrets to the release build, so the bundle on Play can
+sign in to Production iCloud. A name that's missing shows as a warning in the run's log.
+
+### Play Console (one time)
+
+1. **Create the app:** Cana, an app, free. Leave **Play App Signing** on, so Google keeps the app
+   signing key and the upload key can be replaced if it's ever lost.
+2. **Service account:** under **Users and permissions**, give the service account behind
+   `PLAY_SERVICE_ACCOUNT_JSON` access to Cana, with permission to release to testing tracks.
+3. **First bundle by hand:** Play takes uploads from the workflow only once the app has a bundle.
+   Run **Google Play** by hand, download its **signed-release-aab** artifact (the upload step fails
+   on this first run, after the artifact is kept), and upload it under **Testing › Internal testing**.
+   That bundle fixes the package name as `com.bismancatholic.cana`. Every later run uploads by
+   itself.
+4. **App content:** a privacy policy URL (`https://YOUR_PRIVACY_POLICY_URL`, from `PRIVACY.md`),
+   the **Health apps** declaration (Cana charts menstrual and reproductive health), the **Data
+   safety** form (Cana has no server and no ads or analytics; the chart and the sign-in go only
+   to Apple's iCloud, encrypted in transit), the content rating questionnaire, the target
+   audience (adults) and **App access**: the app needs a sign-in, so give Play's reviewers an
+   Apple Account with a chart in Production (`YOUR_REVIEW_APPLE_ACCOUNT`) and how to sign in.
+5. **Store listing:** the descriptions, and the icon, feature graphic and screenshots from a
+   **Google Play assets** run.
+6. **Testers:** add an internal testers list. A personal developer account made after
+   November 2023 needs a closed test with at least 12 testers for 14 days before production.
+
+Releasing a version afterwards: set `ckVersionName`, date its section in `CHANGELOG.md`, merge to
+main, then push the `android-v<version>` tag.
+
 ## Requirements
 
 Android 8 or later, and an Apple Account with Cana's chart in iCloud. Accounts with

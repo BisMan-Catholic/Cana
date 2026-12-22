@@ -66,6 +66,7 @@ import com.bismancatholic.cana.core.FertilityPhase
 import com.bismancatholic.cana.core.Notation
 import com.bismancatholic.cana.core.PeakMark
 import com.bismancatholic.cana.core.TemperatureUnit
+import com.bismancatholic.cana.core.recordKey
 import com.bismancatholic.cana.core.shortLabel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -80,6 +81,8 @@ fun ChartScreen(
     onSignOut: () -> Unit,
     canChart: Boolean = false,
     onSaveDay: (ChartData, DayEntry, Boolean, (String?) -> Unit) -> Unit = { _, _, _, done -> done("This build can't chart.") },
+    /** A day whose details open by themselves (the Play screenshots use it). */
+    openDay: LocalDate? = null,
 ) {
     val chart = state.chart
     var menuOpen by remember { mutableStateOf(false) }
@@ -87,6 +90,9 @@ fun ChartScreen(
     var editing by remember { mutableStateOf<LocalDate?>(null) }
     val today = remember(state) { LocalDate.now() }
     val cycles = remember(chart, today) { chart?.interpret(today).orEmpty().reversed() }
+    LaunchedEffect(openDay, chart?.info?.recordKey) {
+        selected = openDay?.let { date -> cycles.firstNotNullOfOrNull { it.interpretation.day(date) } }
+    }
 
     Scaffold(
         topBar = {
