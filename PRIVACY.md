@@ -8,7 +8,7 @@ Cana doesn't collect, store or share any of your data with the developer or with
 
 **Apple Health.** If you turn it on, Cana saves your charted cycle to Apple Health from the wife's iPhone only. That includes period, spotting, cervical mucus, basal body temperature, ovulation and progesterone test results and sexual activity. If you also turn on temperatures from Apple Health, Cana reads the basal body temperatures and body temperatures other apps and thermometers saved to Health, on the wife's iPhone or iPad, and lists the day's readings when you chart that day. Cana doesn't keep those readings. Only a reading you pick becomes that day's temperature in your chart, which is stored and shared like everything else you chart. Cana doesn't read any other Health data. Health data is never used for advertising and is never shared with anyone.
 
-**Cana for Android.** The Android preview signs in to your iCloud account on Apple's own sign-in page (Cana never sees your password) and reads your chart from iCloud to show it. It keeps nothing on the phone but that sign-in, encrypted, and it isn't backed up. It doesn't change your chart, and it doesn't use Apple Health.
+**Cana for Android.** The Android preview signs in to your iCloud account on Apple's own sign-in page (Cana never sees your password) and reads your chart from iCloud to show it. It keeps nothing on the phone but that sign-in, encrypted, and it isn't backed up. Test builds can also chart days, which saves them to your chart in iCloud like charting in Cana on iPhone does; the released app doesn't change your chart. It doesn't use Apple Health.
 
 **What the app accesses.**
 - **iCloud**, to sync your chart and share it with the people you choose.

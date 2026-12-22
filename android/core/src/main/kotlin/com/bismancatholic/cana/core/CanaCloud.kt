@@ -1,9 +1,10 @@
 package com.bismancatholic.cana.core
 
+import kotlinx.serialization.json.JsonPrimitive
 import java.time.LocalDate
 
 /*
- * Reads Cana's charts from iCloud. The Apple app syncs with Core Data's CloudKit mirroring, so each
+ * Reads (and, in builds allowed to, writes) Cana's charts in iCloud. The Apple app syncs with Core Data's CloudKit mirroring, so each
  * Core Data object is a CloudKit record: entity CDDay is record type CD_CDDay, attribute payload is
  * field CD_payload, and a to-one relationship (a day's chart) is a field holding the related
  * record's name. See "Reading CloudKit Records for Core Data" in Apple's documentation.
@@ -17,9 +18,12 @@ object CanaSchema {
     val readTypes = listOf(CHART, DAY, CYCLE)
 
     const val CHART_LINK = "CD_chart"
+    /** Core Data's own field naming the entity a record belongs to. Every mirrored record has it. */
+    const val ENTITY_NAME = "CD_entityName"
 }
 
-enum class ChartRole(val label: String) { WIFE("Wife"), HUSBAND("Husband") }
+/** The Apple app's ChartRole raw values, which it writes into CDDay.updatedByRole. */
+enum class ChartRole(val label: String, val raw: String) { WIFE("Wife", "wife"), HUSBAND("Husband", "husband") }
 
 data class ChartInfo(
     val recordName: String,
@@ -58,6 +62,12 @@ data class ChartData(
     val cycleStarts: List<LocalDate>,
     /** When a day on this chart was last changed (milliseconds since 1970). */
     val lastUpdatedMillis: Long?,
+    /** The CDDay records behind each date, newest first (both spouses can create the same day offline). */
+    val dayRecords: Map<LocalDate, List<CloudRecord>> = emptyMap(),
+    /** The CDCycle records starting a cycle on each date. */
+    val cycleRecords: Map<LocalDate, List<CloudRecord>> = emptyMap(),
+    /** One record of each type in the chart's zone, as the Apple app wrote it, to copy field types from. */
+    val examples: Map<String, CloudRecord> = emptyMap(),
 ) {
     fun interpret(today: LocalDate = LocalDate.now()): List<ChartInterpreter.InterpretedCycle> =
         ChartInterpreter.interpretAll(entries, cycleStarts, info.method, info.options, today)
@@ -83,8 +93,9 @@ object CanaRecords {
      */
     fun charts(database: CloudDatabase, zone: ZoneId, records: List<CloudRecord>): List<ChartData> {
         val byType = records.groupBy { it.recordType }
-        val days = byType[CanaSchema.DAY].orEmpty().groupBy { it.string(CanaSchema.CHART_LINK) }
-        val cycles = byType[CanaSchema.CYCLE].orEmpty().groupBy { it.string(CanaSchema.CHART_LINK) }
+        val days = byType[CanaSchema.DAY].orEmpty().groupBy { it.linkedRecordName(CanaSchema.CHART_LINK) }
+        val cycles = byType[CanaSchema.CYCLE].orEmpty().groupBy { it.linkedRecordName(CanaSchema.CHART_LINK) }
+        val examples = byType.mapValues { (_, list) -> list.first() }
         return byType[CanaSchema.CHART].orEmpty().map { r ->
             val info = ChartInfo(
                 recordName = r.recordName,
@@ -103,17 +114,23 @@ object CanaRecords {
                 createdAtMillis = r.timestamp("CD_createdAt"),
             )
             val dayRecords = days[r.recordName].orEmpty()
-            val entries = dayRecords
+            val byDate = dayRecords
                 .mapNotNull { d -> parseChartDate(d.string("CD_dateRaw") ?: "")?.let { it to d } }
                 .groupBy({ it.first }, { it.second })
+                .mapValues { (_, list) -> list.sortedByDescending { it.timestamp("CD_updatedAt") ?: Long.MIN_VALUE } }
+            val entries = byDate
                 .mapNotNull { (date, list) ->
-                    val newest = list.maxByOrNull { it.timestamp("CD_updatedAt") ?: Long.MIN_VALUE } ?: return@mapNotNull null
-                    val entry = newest.string("CD_payload")?.let(DayEntry::fromJson) ?: return@mapNotNull null
+                    val entry = list.first().string("CD_payload")?.let(DayEntry::fromJson) ?: return@mapNotNull null
                     date to entry.copy(date = date)
                 }
                 .toMap()
-            val starts = cycles[r.recordName].orEmpty().mapNotNull { parseChartDate(it.string("CD_startDateRaw") ?: "") }.toSortedSet().toList()
-            ChartData(info, entries, starts, dayRecords.mapNotNull { it.timestamp("CD_updatedAt") }.maxOrNull())
+            val cycleByDate = cycles[r.recordName].orEmpty()
+                .mapNotNull { c -> parseChartDate(c.string("CD_startDateRaw") ?: "")?.let { it to c } }
+                .groupBy({ it.first }, { it.second })
+            ChartData(
+                info, entries, cycleByDate.keys.sorted(), dayRecords.mapNotNull { it.timestamp("CD_updatedAt") }.maxOrNull(),
+                dayRecords = byDate, cycleRecords = cycleByDate, examples = examples,
+            )
         }
     }
 }
@@ -133,6 +150,17 @@ class CanaCloud(private val client: CloudKitClient) {
         return CloudSnapshot(me, charts)
     }
 
+    /**
+     * Saves one day the way the Apple app's ChartSession.save does: an empty day deletes the day's
+     * record, otherwise the record is updated (or created), and the cycle start on that date is added
+     * or removed to match [startsCycle]. Fails with [CloudError.Server] CONFLICT when someone changed
+     * the day or its cycle start since the chart was loaded.
+     */
+    suspend fun saveDay(chart: ChartData, entry: DayEntry, startsCycle: Boolean, role: ChartRole?) {
+        val operations = CanaWrites.planSave(chart, entry, startsCycle, role, System.currentTimeMillis())
+        client.modify(chart.info.database, chart.info.zone, operations)
+    }
+
     /** Core Data moves a value over the record size limit into an asset field; fetch it back. */
     private suspend fun resolveLargePayload(record: CloudRecord): CloudRecord {
         if (record.recordType != CanaSchema.DAY || !record.string("CD_payload").isNullOrEmpty()) return record
@@ -142,5 +170,126 @@ class CanaCloud(private val client: CloudKitClient) {
             put("value", kotlinx.serialization.json.JsonPrimitive(text))
         })
         return record.copy(fields = fields)
+    }
+}
+
+/** A day the Android app can't change safely; the message says why. */
+class CannotEditDay(message: String) : Exception(message)
+
+/** Would a new cycle likely start on this day? The Apple app turns on "First day of a new cycle" when so. */
+fun ChartData.suggestsNewCycle(entry: DayEntry): Boolean {
+    val cycles = CycleBuilder.cycles(entries, cycleStarts)
+    if (cycles.isEmpty()) return entry.bleeding?.isTrueMenses == true
+    val current = cycles.lastOrNull { it.start <= entry.date }
+    return CycleBuilder.looksLikeNewCycle(entry.bleeding, entry.date, current?.start, entries)
+}
+
+/*
+ * Turning a saved day into CloudKit changes that Core Data's mirroring imports as if the Apple app
+ * had made them. A record Core Data can't read could stop sync on every device, so these follow the
+ * Core Data model (Cana.xcdatamodeld) field by field:
+ *
+ *  CD_CDDay:   CD_entityName "CDDay", CD_id (UUID as a string), CD_dateRaw, CD_payload (DayEntry
+ *              JSON), CD_revision (Integer 64), CD_updatedAt (Date), CD_updatedByRole, CD_chart
+ *              (the chart's record name).
+ *  CD_CDCycle: CD_entityName "CDCycle", CD_id, CD_createdAt, CD_startDateRaw, CD_chart.
+ *
+ * Where the zone already holds a record of the same type written by the Apple app, its field types
+ * are copied, so a new record always looks like the ones Core Data wrote. Changes to existing
+ * records send only the fields that change, with the record's change tag, so a change made on
+ * another device since the chart loaded is never overwritten.
+ */
+object CanaWrites {
+    const val DAY_ENTITY = "CDDay"
+    const val CYCLE_ENTITY = "CDCycle"
+
+    fun planSave(
+        chart: ChartData,
+        entry: DayEntry,
+        startsCycle: Boolean,
+        role: ChartRole?,
+        nowMillis: Long,
+        newRecordName: () -> String = { java.util.UUID.randomUUID().toString().uppercase() },
+        newId: () -> String = { java.util.UUID.randomUUID().toString().uppercase() },
+    ): List<RecordOperation> {
+        val date = entry.date
+        val key = date.toString()
+        val ops = mutableListOf<RecordOperation>()
+        val existing = chart.dayRecords[date].orEmpty()
+        val dayExample = chart.examples[CanaSchema.DAY]
+
+        if (entry.isEmpty) {
+            existing.forEach { ops += RecordOperation.Delete(it.recordName, tag(it)) }
+        } else {
+            val payload = entry.copy(date = date).toJson()
+            val newest = existing.firstOrNull()
+            if (newest != null) {
+                // Core Data moved this day's payload into an asset (it was too large for the record).
+                // Writing the text back beside it could leave Core Data two values to choose from.
+                if (newest.assetUrl("CD_payload_ckAsset") != null) {
+                    throw CannotEditDay("This day was saved in a form the Android app can't change yet. Change it in Cana on your iPhone, iPad or Mac.")
+                }
+                val fields = linkedMapOf(
+                    "CD_payload" to typed(newest, "CD_payload", CloudValue.string(payload)),
+                    "CD_revision" to typed(newest, "CD_revision", CloudValue.int64((newest.long("CD_revision") ?: 0) + 1)),
+                    "CD_updatedAt" to typed(newest, "CD_updatedAt", CloudValue.timestamp(nowMillis)),
+                )
+                role?.let { fields["CD_updatedByRole"] = typed(newest, "CD_updatedByRole", CloudValue.string(it.raw)) }
+                ops += RecordOperation.Update(newest.recordName, newest.recordType, tag(newest), fields)
+            } else {
+                val fields = linkedMapOf(
+                    CanaSchema.ENTITY_NAME to CloudValue.string(DAY_ENTITY),
+                    "CD_id" to typed(dayExample, "CD_id", CloudValue.string(newId())),
+                    "CD_dateRaw" to typed(dayExample, "CD_dateRaw", CloudValue.string(key)),
+                    "CD_payload" to typed(dayExample, "CD_payload", CloudValue.string(payload)),
+                    "CD_revision" to typed(dayExample, "CD_revision", CloudValue.int64(1)),
+                    "CD_updatedAt" to typed(dayExample, "CD_updatedAt", CloudValue.timestamp(nowMillis)),
+                    CanaSchema.CHART_LINK to typed(dayExample, CanaSchema.CHART_LINK, CloudValue.string(chart.info.recordName)),
+                )
+                role?.let { fields["CD_updatedByRole"] = typed(dayExample, "CD_updatedByRole", CloudValue.string(it.raw)) }
+                ops += RecordOperation.Create(newRecordName(), CanaSchema.DAY, fields)
+            }
+        }
+
+        val starts = chart.cycleRecords[date].orEmpty()
+        if (startsCycle && starts.isEmpty()) {
+            val example = chart.examples[CanaSchema.CYCLE]
+            ops += RecordOperation.Create(
+                newRecordName(),
+                CanaSchema.CYCLE,
+                linkedMapOf(
+                    CanaSchema.ENTITY_NAME to CloudValue.string(CYCLE_ENTITY),
+                    "CD_id" to typed(example, "CD_id", CloudValue.string(newId())),
+                    "CD_createdAt" to typed(example, "CD_createdAt", CloudValue.timestamp(nowMillis)),
+                    "CD_startDateRaw" to typed(example, "CD_startDateRaw", CloudValue.string(key)),
+                    CanaSchema.CHART_LINK to typed(example, CanaSchema.CHART_LINK, CloudValue.string(chart.info.recordName)),
+                ),
+            )
+        } else if (!startsCycle) {
+            starts.forEach { ops += RecordOperation.Delete(it.recordName, tag(it)) }
+        }
+        return ops
+    }
+
+    private fun tag(record: CloudRecord): String =
+        record.recordChangeTag ?: throw CannotEditDay("iCloud didn't say which version of this day it has. Refresh and try again.")
+
+    /**
+     * [value] with the type the Apple app's record uses for the same field, when the zone has one.
+     * Only the types Core Data uses for these attributes are converted; anything else keeps the
+     * model's type.
+     */
+    internal fun typed(example: CloudRecord?, key: String, value: CloudValue): CloudValue {
+        val type = example?.fieldType(key) ?: return value
+        if (type == value.type) return value
+        val raw = value.value
+        return when {
+            type == "REFERENCE" && value.type == "STRING" -> CloudValue.reference((raw as JsonPrimitive).content)
+            type == "STRING" && value.type == "REFERENCE" ->
+                CloudValue.string(((raw as kotlinx.serialization.json.JsonObject)["recordName"] as JsonPrimitive).content)
+            type == "INT64" && value.type == "TIMESTAMP" -> CloudValue.int64((raw as JsonPrimitive).content.toLong())
+            type == "TIMESTAMP" && value.type == "INT64" -> CloudValue.timestamp((raw as JsonPrimitive).content.toLong())
+            else -> value
+        }
     }
 }

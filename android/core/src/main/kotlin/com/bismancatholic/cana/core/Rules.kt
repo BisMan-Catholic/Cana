@@ -524,6 +524,16 @@ object CycleBuilder {
         return starts
     }
 
+    /**
+     * True when this day's bleeding looks like the start of a new cycle: heavy or moderate, at least
+     * 10 days after the current cycle started, and the day before wasn't heavy or moderate too.
+     */
+    fun looksLikeNewCycle(bleeding: Bleeding?, date: LocalDate, currentStart: LocalDate?, entries: Map<LocalDate, DayEntry>): Boolean {
+        if (bleeding == null || !bleeding.isTrueMenses || currentStart == null || date <= currentStart) return false
+        if (currentStart.daysTo(date) < 10) return false
+        return entries[date.minusDays(1)]?.bleeding?.isTrueMenses != true
+    }
+
     /** Two charts' cycle starts within [window] days of each other are the same cycle; the earlier is kept. */
     fun mergedStarts(target: List<LocalDate>, source: List<LocalDate>, window: Int = 7): List<LocalDate> {
         val result = target.toMutableSet()

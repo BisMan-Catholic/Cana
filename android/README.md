@@ -2,8 +2,8 @@
 
 A preview of Cana on Android. It signs in to the same iCloud account as Cana on iPhone, iPad and
 Mac and shows the same chart: every cycle with its stamps, Peak, phases, notation and temperature
-graph, worked out by the same method rules. It reads the chart and doesn't change it yet, so
-charting stays in the Apple app for now.
+graph, worked out by the same method rules. Debug builds (Cana Dev) can also chart days, in
+iCloud's Development environment only; release builds read the chart and don't change it yet.
 
 ## How it reaches iCloud
 
@@ -24,14 +24,33 @@ iCloud container from other platforms:
 3. **Show.** `core/` holds a line-by-line Kotlin port of CanaKit's models and method rules
    (`Packages/CanaKit`), with the CanaKit tests ported too, so both apps show the same answers.
 
+4. **Chart (debug builds only).** Saving a day writes it the way Core Data's mirroring would: a
+   changed day updates only `CD_payload`, `CD_revision`, `CD_updatedAt` and `CD_updatedByRole`
+   on the existing `CD_CDDay` record, sent with its change tag; a new day is a complete `CD_CDDay`
+   record (with `CD_entityName`, `CD_id` and `CD_chart`) in the chart's zone; a cleared day
+   deletes its record; and **First day of a new cycle** adds or deletes a `CD_CDCycle` record.
+   They're saved together, all or nothing. Field types are copied from records the Apple app wrote
+   in the same zone. If the day changed on another device since the chart loaded, iCloud refuses the
+   save and the app reloads to show the latest.
+
 Nothing is kept on the phone but the sign-in token: the chart is read fresh from iCloud.
 
-### Why it doesn't chart yet
+### Why charting is limited to debug builds
 
-Writing means creating and changing records in Core Data's mirroring format from outside Core Data.
-That format is documented, but a record the Apple app can't import could stop iCloud sync on every
-device that has the chart. Writes come next, once reading works against real charts: days first,
-checked in the Development environment before Production.
+A record the Apple app can't import could stop iCloud sync on every device that has the chart, so
+charting stays in debug builds, which write only to the Development environment, until a debug
+build of the Apple app has shown that it imports what Android writes. To check:
+
+1. Chart a few days in Cana Dev on Android: a new day, a changed day, a cleared day and a first day
+   of a new cycle.
+2. Open a debug build of Cana on iPhone (from Xcode, signed in to the same Apple Account) and check
+   that those days show up, then chart a day there and check that Cana Dev shows it after
+   **Refresh**.
+3. In the Apple app, **Settings › iCloud Sync** should show imports finishing without errors.
+
+Turning charting on for release builds, once that check passes, means changing `CHARTING` in
+`app/build.gradle.kts`, `canChart` in `AppModel` and passing `productionWritesAllowed` to
+`CloudKitConfig`: each one alone keeps release builds from writing to Production.
 
 ## Setup
 

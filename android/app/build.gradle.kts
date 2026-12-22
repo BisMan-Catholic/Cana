@@ -60,10 +60,15 @@ android {
             applicationIdSuffix = ".debug"
             buildConfigField("String", "CLOUDKIT_ENVIRONMENT", quoted("development"))
             buildConfigField("String", "CLOUDKIT_API_TOKEN", quoted(setting("CLOUDKIT_API_TOKEN_DEV")))
+            // Charting (writing days to iCloud) is on only here, in Development, until a debug
+            // iPhone build has shown that Core Data imports the days this app writes.
+            buildConfigField("boolean", "CHARTING", "true")
         }
         release {
             buildConfigField("String", "CLOUDKIT_ENVIRONMENT", quoted("production"))
             buildConfigField("String", "CLOUDKIT_API_TOKEN", quoted(setting("CLOUDKIT_API_TOKEN")))
+            // Read-only for now: Production holds real charts.
+            buildConfigField("boolean", "CHARTING", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

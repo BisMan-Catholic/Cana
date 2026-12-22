@@ -9,8 +9,8 @@ Run Gradle from `android/`.
 - `core/`: plain Kotlin/JVM, no Android. `Observation.kt`, `Method.kt`, `Interpretation.kt`,
   `Rules.kt`, `ChartText.kt`: a line-by-line port of CanaKit (`../Packages/CanaKit`), with its
   tests in `RulesTest.kt`. `CloudKit.kt`: the CloudKit Web Services client. `CanaCloud.kt`: turns
-  Core Data's mirrored records into charts.
-- `app/`: the Android app (Jetpack Compose). `AppModel` (state), `ui/` screens, `data/SecureStore`
+  Core Data's mirrored records into charts, and charted days back into records (`CanaWrites`).
+- `app/`: the Android app (Jetpack Compose). `AppModel` (state), `ui/` screens (`DayEditor` charts a day), `data/SecureStore`
   (the iCloud sign-in token, encrypted with an Android Keystore key).
 
 ## Identifiers
@@ -35,8 +35,14 @@ reached, run the `core` tests alone and say the app wasn't built.
 - The Core Data model is the CloudKit schema: record type `CD_<Entity>`, field `CD_<attribute>`,
   a to-one relationship is a field holding the related record's name, and a value too large for a
   record moves to `CD_<attribute>_ckAsset`. Read those names, never rename them.
-- The app reads iCloud and doesn't write. Before adding writes, ask Donavan, and test them in the
-  Development environment first: a record Core Data can't import can stop sync on every device.
+- Debug builds chart (write days and cycle starts) in the Development environment; release builds
+  only read. `CanaWrites` in `CanaCloud.kt` builds the writes field by field from the Core Data
+  model, with change tags so another device's change is never overwritten. Writes are allowed only
+  when `BuildConfig.CHARTING` is on and the environment is Development (`CloudKitConfig.canWrite`).
+  Don't turn them on for release builds, or write any other record type, until Donavan has checked
+  with a debug iPhone build that Core Data imports what Android writes: a record Core Data can't
+  import can stop sync on every device. When the Core Data model changes, update `CanaWrites` and
+  `WritesTest` with it.
 - Debug builds read the CloudKit Development environment with `CLOUDKIT_API_TOKEN_DEV`, release
   builds Production with `CLOUDKIT_API_TOKEN`, both with `CLOUDKIT_CALLBACK_URL`. These never go in
   git (`~/.gradle/gradle.properties`, `-P`, or environment variables of the same names). The debug

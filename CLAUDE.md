@@ -22,7 +22,7 @@ changing anything.
 - `Packages/CanaKit/`: method rules, notation and CSV. Plain Swift with unit
   tests, runs on Linux.
 - `android/`: Cana for Android (Kotlin, Jetpack Compose), a preview that reads
-  the same iCloud chart through CloudKit Web Services. Its `core/` is a Kotlin
+  the same iCloud chart through CloudKit Web Services (debug builds also chart, in Development only). Its `core/` is a Kotlin
   port of CanaKit: when CanaKit's rules, notation or `DayEntry` change, port the
   change and its tests there too. Its own notes are in `android/CLAUDE.md`.
 - `UITests/`: App Store screenshot tests (iPhone, iPad, Watch, Mac), driven by
