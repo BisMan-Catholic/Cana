@@ -9,6 +9,9 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import java.time.LocalDate
 import java.util.Locale
 
@@ -289,12 +292,30 @@ enum class TemperatureUnit(val symbol: String) {
 
     fun fromCelsius(c: Double): Double = if (this == FAHRENHEIT) c * 9 / 5 + 32 else c
 
+    fun toCelsius(value: Double): Double = if (this == FAHRENHEIT) (value - 32) * 5 / 9 else value
+
+    /**
+     * A typed temperature in Celsius, as the Apple app reads its temperature field: in this unit, or
+     * in the other one when that's the only way it's a body temperature. Null when it isn't one.
+     */
+    fun parseCelsius(text: String): Double? {
+        val value = text.replace(",", ".").trim().toDoubleOrNull() ?: return null
+        val celsius = toCelsius(value)
+        return if (celsius in 34.0..43.0) celsius else celsiusFromAmbiguous(value)
+    }
+
     fun format(celsius: Double): String =
         String.format(Locale.US, if (this == FAHRENHEIT) "%.1f" else "%.2f", fromCelsius(celsius))
 
     companion object {
         /** The chart's unit as the Apple app stores it (CDChart.temperatureUnitRaw); Fahrenheit when unknown. */
         fun fromRaw(raw: String?): TemperatureUnit = if (raw == "celsius") CELSIUS else FAHRENHEIT
+
+        fun celsiusFromAmbiguous(value: Double): Double? = when (value) {
+            in 34.0..43.0 -> value
+            in 93.0..109.0 -> (value - 32) * 5 / 9
+            else -> null
+        }
     }
 }
 
@@ -332,10 +353,24 @@ data class DayEntry(
             lhStrip == null && pdgStrip == null && lhLevel == null && e3gLevel == null && pdgLevel == null &&
             (cervix?.isEmpty ?: true) && !intercourse && !markedPeak && pregnancyTest == null && note.isNullOrBlank()
 
-    fun toJson(): String = json.encodeToString(serializer(), this)
+    /**
+     * The day as the Apple app writes it into CDDay.payload: every key the Swift encoder writes, with
+     * unset optional values left out, keys sorted. The Apple app needs every part of a mucus
+     * observation (sensation, lubricative, stretch, colors, consistencies), so values equal to their
+     * defaults are written too, unlike kotlinx's default.
+     */
+    fun toJson(): String = sortKeys(appleJson.encodeToJsonElement(serializer(), this)).toString()
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
+        private val appleJson = Json { encodeDefaults = true; explicitNulls = false }
+
+        private fun sortKeys(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> JsonObject(element.toSortedMap().mapValues { sortKeys(it.value) })
+            // Sets have no order; sort them so the same day always writes the same payload.
+            is JsonArray -> JsonArray(element.map(::sortKeys).sortedBy { it.toString() })
+            else -> element
+        }
 
         /** Reads a day's payload; null when it can't be read, as the Apple app treats it. */
         fun fromJson(text: String): DayEntry? = runCatching { json.decodeFromString(serializer(), text) }.getOrNull()

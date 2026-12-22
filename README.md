@@ -124,7 +124,7 @@ CI (**Build**) runs the rules tests on Linux and macOS, and builds all three app
 
 ### Android
 
-`android/` holds a preview of Cana for Android. It signs in to iCloud with the person's Apple Account through CloudKit Web Services and shows the same chart, with a Kotlin port of CanaKit's rules. It reads the chart and doesn't change it yet. Setup and how it works are in [android/README.md](android/README.md).
+`android/` holds a preview of Cana for Android. It signs in to iCloud with the person's Apple Account through CloudKit Web Services and shows the same chart, with a Kotlin port of CanaKit's rules. It reads the chart; debug builds can also chart days, in iCloud's Development environment only, until writes are checked against the Apple app. Setup and how it works are in [android/README.md](android/README.md).
 
 ### Data model
 

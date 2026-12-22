@@ -31,7 +31,7 @@ import java.net.URLEncoder
  * iCloud container from the web and other platforms. It signs in as the person themselves (their
  * Apple Account, through Apple's own sign-in page) with an API token for Cana's container, so it
  * reads exactly what the Apple app syncs: their private database and what their spouse shared with
- * them. It only reads.
+ * them. It writes only when its configuration allows it (see [CloudKitConfig.writesAllowed]).
  *
  * https://developer.apple.com/library/archive/documentation/DataManagement/Conceptual/CloudKitWebServicesReference/
  */
@@ -63,6 +63,8 @@ data class CloudRecord(
     val recordType: String,
     val fields: Map<String, JsonElement>,
     val deleted: Boolean = false,
+    /** The server's version of the record. Sending it back with a change makes the save fail if the record changed since. */
+    val recordChangeTag: String? = null,
 ) {
     private fun value(key: String): JsonElement? = (fields[key] as? JsonObject)?.get("value")?.takeUnless { it is JsonNull }
 
@@ -79,13 +81,21 @@ data class CloudRecord(
     /** An asset field's download address, for a value Core Data moved out of the record because it was too large. */
     fun assetUrl(key: String): String? = ((value(key) as? JsonObject)?.get("downloadURL") as? JsonPrimitive)?.contentOrNull
 
+    /** The field's CloudKit type as the server reported it (STRING, INT64, TIMESTAMP, REFERENCE, ASSETID...). */
+    fun fieldType(key: String): String? = ((fields[key] as? JsonObject)?.get("type") as? JsonPrimitive)?.contentOrNull
+
+    /** The record name a field points at, whether it's stored as a plain string or as a reference. */
+    fun linkedRecordName(key: String): String? =
+        string(key) ?: ((value(key) as? JsonObject)?.get("recordName") as? JsonPrimitive)?.contentOrNull
+
     companion object {
         fun fromJson(obj: JsonObject): CloudRecord? {
             val name = obj["recordName"]?.jsonPrimitive?.contentOrNull ?: return null
             val type = obj["recordType"]?.jsonPrimitive?.contentOrNull ?: ""
             val fields = (obj["fields"] as? JsonObject)?.toMap() ?: emptyMap()
             val deleted = (obj["deleted"] as? JsonPrimitive)?.booleanOrNull ?: false
-            return CloudRecord(name, type, fields, deleted)
+            val tag = (obj["recordChangeTag"] as? JsonPrimitive)?.contentOrNull
+            return CloudRecord(name, type, fields, deleted, tag)
         }
     }
 }
@@ -98,6 +108,9 @@ sealed class CloudError(message: String) : Exception(message) {
     /** The server answered with an error code, such as ACCESS_DENIED or ZONE_NOT_FOUND. */
     class Server(val code: String, val reason: String?, val httpStatus: Int) :
         CloudError("iCloud error $code${reason?.let { ": $it" } ?: ""}")
+
+    /** This build isn't allowed to change iCloud data. */
+    class WritesNotAllowed : CloudError("This build can't change iCloud data")
 
     class Network(cause: Throwable) : CloudError(cause.message ?: "Network error") {
         init { initCause(cause) }
@@ -117,7 +130,83 @@ data class CloudKitConfig(
     val environment: String,
     val apiToken: String,
     val baseUrl: String = "https://api.apple-cloudkit.com",
-)
+    /**
+     * Whether this build may change iCloud data. Even when set, writes go only to the Development
+     * environment unless [productionWritesAllowed] is set too, so a release build can't change real
+     * charts by accident.
+     */
+    val writesAllowed: Boolean = false,
+    val productionWritesAllowed: Boolean = false,
+) {
+    val canWrite: Boolean get() = writesAllowed && (environment == "development" || productionWritesAllowed)
+}
+
+/** One change to send with [CloudKitClient.modify]. */
+sealed class RecordOperation {
+    abstract val recordName: String
+
+    /** A new record. Fails with EXISTS if the name is taken. */
+    data class Create(override val recordName: String, val recordType: String, val fields: Map<String, CloudValue>) : RecordOperation()
+
+    /** Changes only the given fields. Fails with CONFLICT if the record changed since [recordChangeTag] was read. */
+    data class Update(
+        override val recordName: String,
+        val recordType: String,
+        val recordChangeTag: String,
+        val fields: Map<String, CloudValue>,
+    ) : RecordOperation()
+
+    /** Deletes a record. Fails with CONFLICT if it changed since [recordChangeTag] was read. */
+    data class Delete(override val recordName: String, val recordChangeTag: String) : RecordOperation()
+
+    internal fun toJson(): JsonObject = buildJsonObject {
+        when (val op = this@RecordOperation) {
+            is Create -> {
+                put("operationType", "create")
+                put("record", buildJsonObject {
+                    put("recordName", op.recordName)
+                    put("recordType", op.recordType)
+                    put("fields", JsonObject(op.fields.mapValues { it.value.toJson() }))
+                })
+            }
+            is Update -> {
+                put("operationType", "update")
+                put("record", buildJsonObject {
+                    put("recordName", op.recordName)
+                    put("recordType", op.recordType)
+                    put("recordChangeTag", op.recordChangeTag)
+                    put("fields", JsonObject(op.fields.mapValues { it.value.toJson() }))
+                })
+            }
+            is Delete -> {
+                put("operationType", "delete")
+                put("record", buildJsonObject {
+                    put("recordName", op.recordName)
+                    put("recordChangeTag", op.recordChangeTag)
+                })
+            }
+        }
+    }
+}
+
+/** A field value to write, with its CloudKit type. */
+data class CloudValue(val type: String, val value: JsonElement) {
+    internal fun toJson(): JsonObject = buildJsonObject {
+        put("value", value)
+        put("type", type)
+    }
+
+    companion object {
+        fun string(value: String) = CloudValue("STRING", JsonPrimitive(value))
+        fun int64(value: Long) = CloudValue("INT64", JsonPrimitive(value))
+        /** Milliseconds since 1970. */
+        fun timestamp(millis: Long) = CloudValue("TIMESTAMP", JsonPrimitive(millis))
+        fun reference(recordName: String) = CloudValue("REFERENCE", buildJsonObject {
+            put("recordName", recordName)
+            put("action", "NONE")
+        })
+    }
+}
 
 class CloudKitClient(
     private val config: CloudKitConfig,
@@ -199,6 +288,33 @@ class CloudKitClient(
         }
         // The change history lists a record once per change; the last one is current.
         return out.associateBy { it.recordName }.values.filterNot { it.deleted }
+    }
+
+    /**
+     * Saves changes to records in one zone, all or nothing. Returns the saved records (with their new
+     * change tags). A record that changed since it was read fails the whole save with CONFLICT.
+     */
+    suspend fun modify(database: CloudDatabase, zone: ZoneId, operations: List<RecordOperation>): List<CloudRecord> {
+        if (!config.canWrite) throw CloudError.WritesNotAllowed()
+        if (operations.isEmpty()) return emptyList()
+        val request = buildJsonObject {
+            put("zoneID", zone.toJson())
+            put("atomic", true)
+            put("operations", JsonArray(operations.map { it.toJson() }))
+        }
+        val body = call("POST", database.path, "records/modify", request)
+        val results = body["records"]?.jsonArray.orEmpty().mapNotNull { it as? JsonObject }
+        // With an atomic save, the record that failed carries the reason; the rest say ATOMIC_ERROR.
+        val failures = results.filter { it["serverErrorCode"] != null }
+        if (failures.isNotEmpty()) {
+            val first = failures.firstOrNull { it["serverErrorCode"]?.jsonPrimitive?.contentOrNull != "ATOMIC_ERROR" } ?: failures.first()
+            throw CloudError.Server(
+                first["serverErrorCode"]?.jsonPrimitive?.contentOrNull ?: "UNKNOWN_ERROR",
+                first["reason"]?.jsonPrimitive?.contentOrNull,
+                200,
+            )
+        }
+        return results.mapNotNull(CloudRecord::fromJson)
     }
 
     /** Downloads an asset (a value Core Data moved out of its record). */

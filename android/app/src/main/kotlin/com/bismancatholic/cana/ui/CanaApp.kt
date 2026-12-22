@@ -47,8 +47,10 @@ fun CanaApp(model: AppModel) {
                 )
                 is UiState.Charts -> ChartScreen(
                     state = s,
-                    onRefresh = model::refresh,
+                    onRefresh = { model.refresh() },
                     onSelect = model::selectChart,
+                    canChart = model.canChart,
+                    onSaveDay = model::saveDay,
                     onSignOut = {
                         clearWebSignIn()
                         model.signOut()
@@ -57,7 +59,7 @@ fun CanaApp(model: AppModel) {
                 is UiState.Failed -> Message(
                     title = "Couldn't load your chart",
                     body = s.message,
-                    action = "Try again" to model::refresh,
+                    action = "Try again" to { model.refresh() },
                     secondary = "Sign out" to {
                         clearWebSignIn()
                         model.signOut()

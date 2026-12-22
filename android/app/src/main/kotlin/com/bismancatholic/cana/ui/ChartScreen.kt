@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -59,6 +60,7 @@ import com.bismancatholic.cana.UiState
 import com.bismancatholic.cana.core.ChartData
 import com.bismancatholic.cana.core.ChartInterpreter
 import com.bismancatholic.cana.core.ChartMethod
+import com.bismancatholic.cana.core.DayEntry
 import com.bismancatholic.cana.core.DayInterpretation
 import com.bismancatholic.cana.core.FertilityPhase
 import com.bismancatholic.cana.core.Notation
@@ -76,10 +78,13 @@ fun ChartScreen(
     onRefresh: () -> Unit,
     onSelect: (ChartData) -> Unit,
     onSignOut: () -> Unit,
+    canChart: Boolean = false,
+    onSaveDay: (ChartData, DayEntry, Boolean, (String?) -> Unit) -> Unit = { _, _, _, done -> done("This build can't chart.") },
 ) {
     val chart = state.chart
     var menuOpen by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<DayInterpretation?>(null) }
+    var editing by remember { mutableStateOf<LocalDate?>(null) }
     val today = remember(state) { LocalDate.now() }
     val cycles = remember(chart, today) { chart?.interpret(today).orEmpty().reversed() }
 
@@ -128,14 +133,19 @@ fun ChartScreen(
                 return@Column
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                item { TodayCard(cycles.firstOrNull(), chart, today) }
+                item { TodayCard(cycles.firstOrNull(), chart, today, onChart = if (canChart) ({ editing = today }) else null) }
                 items(cycles, key = { it.input.start.toString() }) { cycle ->
                     CycleSection(cycle, chart, today, onDay = { selected = it })
                 }
                 item {
                     Text(
-                        "This app shows your chart; chart in Cana on your iPhone, iPad or Mac. Pull in changes with Refresh. " +
-                            "Stamps, Peak and phases are suggestions from each method's rules, not medical advice.",
+                        (
+                            if (canChart) {
+                                "Tap a day to see it or chart it. This test build charts in iCloud's Development data, never your real chart. "
+                            } else {
+                                "This app shows your chart; chart in Cana on your iPhone, iPad or Mac. "
+                            }
+                            ) + "Pull in changes with Refresh. Stamps, Peak and phases are suggestions from each method's rules, not medical advice.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp),
@@ -147,13 +157,29 @@ fun ChartScreen(
 
     selected?.let { day ->
         ModalBottomSheet(onDismissRequest = { selected = null }) {
-            DayDetails(day, chart?.info?.method ?: ChartMethod.CREIGHTON, chart?.info?.unit ?: TemperatureUnit.FAHRENHEIT)
+            DayDetails(
+                day,
+                chart?.info?.method ?: ChartMethod.CREIGHTON,
+                chart?.info?.unit ?: TemperatureUnit.FAHRENHEIT,
+                onEdit = if (canChart && chart != null) ({ selected = null; editing = day.date }) else null,
+            )
         }
+    }
+
+    val editDate = editing
+    if (chart != null && editDate != null) {
+        DayEditor(
+            chart = chart,
+            initialDate = editDate,
+            role = chart.info.role(state.snapshot.userRecordName),
+            onSave = { entry, startsCycle, done -> onSaveDay(chart, entry, startsCycle, done) },
+            onClose = { editing = null },
+        )
     }
 }
 
 @Composable
-private fun TodayCard(current: ChartInterpreter.InterpretedCycle?, chart: ChartData, today: LocalDate) {
+private fun TodayCard(current: ChartInterpreter.InterpretedCycle?, chart: ChartData, today: LocalDate, onChart: (() -> Unit)?) {
     val day = current?.interpretation?.day(today)
     Card(Modifier.fillMaxWidth().padding(16.dp)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -174,6 +200,11 @@ private fun TodayCard(current: ChartInterpreter.InterpretedCycle?, chart: ChartD
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                onChart?.let {
+                    Button(onClick = it, modifier = Modifier.padding(top = 8.dp)) {
+                        Text(if (day?.entry == null) "Chart today" else "Edit today")
+                    }
                 }
             }
         }
@@ -305,7 +336,7 @@ private fun TemperatureChart(days: List<DayInterpretation>, coverline: Double?, 
 }
 
 @Composable
-private fun DayDetails(day: DayInterpretation, method: ChartMethod, unit: TemperatureUnit) {
+private fun DayDetails(day: DayInterpretation, method: ChartMethod, unit: TemperatureUnit, onEdit: (() -> Unit)?) {
     val e = day.entry
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(day.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)), style = MaterialTheme.typography.titleLarge)
@@ -335,5 +366,8 @@ private fun DayDetails(day: DayInterpretation, method: ChartMethod, unit: Temper
             e.note?.takeIf { it.isNotBlank() }?.let { Text("Note: $it") }
         }
         day.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        onEdit?.let {
+            Button(onClick = it, modifier = Modifier.padding(top = 8.dp)) { Text(if (e == null) "Chart this day" else "Edit this day") }
+        }
     }
 }
