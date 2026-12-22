@@ -126,6 +126,7 @@ The app already has what App Review checks in the binary: a privacy manifest (`P
   - **App Review Information:** no sign-in is needed, so leave the demo account empty. Add a contact, and these notes:
     - Cana is a charting tool for natural family planning methods taught by certified instructors. It's not a medical device, and it doesn't make contraceptive claims. Fertility phases are labeled as suggestions from each method's published rules.
     - There are no Cana accounts; charts sync and are shared through the user's own iCloud account.
-    - Sharing needs two Apple Accounts. One account is the wife's, and only her iPhone writes to Apple Health. Nothing is read from Health.
+    - Sharing needs two Apple Accounts. One account is the wife's, and only her iPhone writes to Apple Health. The only Health data Cana reads is basal and body temperature, on her iPhone or iPad, and only if she turns on **Settings › Apple Health › Show temperatures from Apple Health**. Only the reading she picks is saved.
+    - The daily reminder's **Ring as an alarm** setting (Settings › Reminders, iPhone and iPad) is off by default. Cana asks for permission to set alarms only when it's turned on.
     - To review without onboarding: choose "I'm charting for myself" and pick any method.
     - The iMessage app is in the Messages app drawer once Cana is installed.
