@@ -37,8 +37,10 @@ reached, run the `core` tests alone and say the app wasn't built.
   record moves to `CD_<attribute>_ckAsset`. Read those names, never rename them.
 - The app reads iCloud and doesn't write. Before adding writes, ask Donavan, and test them in the
   Development environment first: a record Core Data can't import can stop sync on every device.
-- The CloudKit API token and callback URL never go in git (`~/.gradle/gradle.properties`, `-P`, or
-  the `CANA_CLOUDKIT_API_TOKEN` / `CANA_CLOUDKIT_CALLBACK_URL` environment variables).
+- Debug builds read the CloudKit Development environment with `CLOUDKIT_API_TOKEN_DEV`, release
+  builds Production with `CLOUDKIT_API_TOKEN`, both with `CLOUDKIT_CALLBACK_URL`. These never go in
+  git (`~/.gradle/gradle.properties`, `-P`, or environment variables of the same names). The debug
+  build's app ID is `com.bismancatholic.cana.debug` and its name Cana Dev.
 - Nothing but the sign-in token is stored on the phone, and nothing is backed up. Keep
   `../PRIVACY.md` in step with what the app reads, and the Play Console data safety form with it.
 - No analytics, ads or tracking. Libraries are AndroidX, Kotlin and OkHttp. Ask before adding
