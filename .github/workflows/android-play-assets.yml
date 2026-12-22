@@ -1,0 +1,18 @@
+# On-demand capture of the Google Play listing assets for the Android app:
+# the icon, the feature graphic and screenshots of the debug build (its app ID
+# ends in .debug) showing made-up charts, never iCloud.
+name: Google Play assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    uses: BisMan-Catholic/.github/.github/workflows/android-play-assets.yml@main
+    with:
+      working-directory: android
+      module: app
+      application-id: com.bismancatholic.cana.debug

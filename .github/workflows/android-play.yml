@@ -1,0 +1,25 @@
+# Uploads the Android app to Google Play's internal track as a draft.
+# Android releases have their own android-v<version> tags, so they never start
+# TestFlight (testflight.yml runs on v* tags). The release check wants
+# ckVersionName in android/gradle.properties to match the tag and a dated
+# section for it in android/CHANGELOG.md. The release build reads Production
+# iCloud with the CLOUDKIT_API_TOKEN and CLOUDKIT_CALLBACK_URL repo secrets.
+name: Google Play
+
+on:
+  push:
+    tags: ["android-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    uses: BisMan-Catholic/.github/.github/workflows/android-play.yml@main
+    with:
+      working-directory: android
+      changelog: CHANGELOG.md
+      tag-prefix: android-v
+      gradle-property-secrets: CLOUDKIT_API_TOKEN CLOUDKIT_CALLBACK_URL
+    secrets: inherit

@@ -47,6 +47,7 @@ fun CanaApp(model: AppModel) {
                 )
                 is UiState.Charts -> ChartScreen(
                     state = s,
+                    openDay = s.openDay,
                     onRefresh = { model.refresh() },
                     onSelect = model::selectChart,
                     canChart = model.canChart,
