@@ -103,7 +103,7 @@ Run it from **Actions → Screenshots → Run workflow** (the settings are in `.
 - **mode: capture** takes new screenshots, attaches them to the run as `app-store-screenshots-X.Y.Z`, then uploads them to App Store Connect, replacing the set for that version. Untick **upload** to only capture.
 - **mode: committed** uploads the files in `fastlane/screenshots/en-US` (iOS and Watch, with the iMessage app's in `en-US/iMessage`) and `fastlane/screenshots-mac/en-US` (Mac) as they are. This also runs automatically when those folders change on `main`. Use it after editing screenshots by hand: download the artifact, edit, commit.
 
-fastlane works out each device from the pixel size. If it doesn't know a brand-new size yet, the upload step fails while the images stay attached to the run, and you can drag them into App Store Connect instead. An empty folder is never uploaded, because that would delete the screenshots already in App Store Connect. fastlane doesn't handle iMessage sizes, so `scripts/upload_imessage_screenshots.py` uploads those with the App Store Connect API after deliver.
+fastlane works out each device from the pixel size. If it doesn't know a brand-new size yet, the upload step fails while the images stay attached to the run, and you can drag them into App Store Connect instead. An empty folder is never uploaded, because that would delete the screenshots already in App Store Connect. fastlane doesn't handle iMessage sizes, so the shared Screenshots workflow (`imessage-screenshots: true`) uploads those with the App Store Connect API after deliver.
 
 To change the demo data, edit `App/Shared/ScreenshotMode.swift`. To change which screens are captured, edit the tests in `UITests/`.
 
