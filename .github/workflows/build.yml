@@ -34,6 +34,8 @@ jobs:
         CanaMac macOS
         CanaWatch watchOS
       swift-packages: Packages/CanaKit
+    # Lets Build check whether the organization's Macs are online (RUNNER_STATUS_TOKEN).
+    secrets: inherit
 
   android:
     name: Android
