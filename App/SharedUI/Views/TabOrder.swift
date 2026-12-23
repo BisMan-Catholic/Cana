@@ -30,7 +30,8 @@ enum MainTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// The order of the main tabs, set in Settings › Tab Order (Sidebar Order on the Mac).
+/// The order of the main tabs, set in Settings › Tab Order on iPhone and iPad and by
+/// dragging in the sidebar on the Mac.
 /// It's kept on each device, since an iPhone's tab bar and a Mac's sidebar can want
 /// different orders. Saved as the tabs' raw values joined by commas; empty means the
 /// default order.
@@ -74,7 +75,9 @@ enum TabOrder {
     }
 }
 
-/// Settings › Tab Order: drag the tabs into the order you want, or go back to the default.
+#if os(iOS)
+/// Settings › Tab Order on iPhone and iPad: drag the tabs into the order you want, or go back
+/// to the default. On the Mac the sidebar items are dragged in the sidebar itself.
 struct TabOrderView: View {
     @Environment(ChartSession.self) private var session
     @AppStorage(TabOrder.key) private var savedOrder = ""
@@ -93,35 +96,18 @@ struct TabOrderView: View {
                         TabOrder.moving(order, visible: visible, fromOffsets: source, toOffset: destination))
                 }
             } footer: {
-                Text(Self.footer)
+                Text("Drag to change the order of the tabs. The order is kept on this device.")
             }
             Section {
                 Button("Reset to Default Order") { savedOrder = "" }
                     .disabled(savedOrder.isEmpty)
             }
         }
-        #if os(iOS)
         .environment(\.editMode, .constant(.active))
-        #endif
-        .navigationTitle(Self.title)
-    }
-
-    static var title: LocalizedStringKey {
-        #if os(macOS)
-        "Sidebar Order"
-        #else
-        "Tab Order"
-        #endif
-    }
-
-    private static var footer: LocalizedStringKey {
-        #if os(macOS)
-        "Drag to change the order of the sidebar. The order is kept on this Mac."
-        #else
-        "Drag to change the order of the tabs. The order is kept on this device."
-        #endif
+        .navigationTitle("Tab Order")
     }
 }
+#endif
 
 extension ChartSession {
     /// Shared with me shows only once someone has sent a cycle to this account.
