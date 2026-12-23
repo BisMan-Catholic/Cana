@@ -21,5 +21,14 @@ jobs:
       working-directory: android
       changelog: CHANGELOG.md
       tag-prefix: android-v
-      gradle-property-secrets: CLOUDKIT_API_TOKEN CLOUDKIT_CALLBACK_URL
-    secrets: inherit
+    # Only the secrets the upload needs, named one by one: the organization's Play
+    # secrets and GRADLE_PROPERTIES, the settings the release build compiles in.
+    secrets:
+      PLAY_UPLOAD_KEYSTORE: ${{ secrets.PLAY_UPLOAD_KEYSTORE }}
+      PLAY_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+      PLAY_UPLOAD_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+      PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      GRADLE_PROPERTIES: |
+        CLOUDKIT_API_TOKEN=${{ secrets.CLOUDKIT_API_TOKEN }}
+        CLOUDKIT_CALLBACK_URL=${{ secrets.CLOUDKIT_CALLBACK_URL }}
