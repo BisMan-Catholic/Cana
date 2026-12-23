@@ -10,7 +10,7 @@ All notable changes to Cana are documented here. The format follows
 - A Time Sensitive setting for the daily reminder in Settings › Reminders. It lets the reminder through Focus and keeps it on the Lock Screen longer, and still stays quiet in silent mode
 - Ring as an alarm, an optional setting for the daily reminder on iPhone and iPad. It's off unless you turn it on. Cana then rings a real alarm at your reminder time, through silent mode and Focus, with a Chart now button that opens today's entry. It skips days that are already charted, like the reminder, and shows on a paired Apple Watch too. Cana asks for permission to set alarms the first time you turn it on
 - A Sync Now button and the time Cana last synced in Settings › iCloud Sync on iPhone, iPad and Mac. Sync Now sends anything still waiting on this device and shows what iCloud reports. Cana still syncs on its own, so you only need it to check
-- Choose the order of the tabs in Settings › Tab Order on iPhone and iPad, or the sidebar in Settings › Sidebar Order on the Mac. Drag Today, Chart, Cycles, Share and Settings into the order you want, and Cana opens on the first one. Each device keeps its own order, and Reset to Default Order puts it back
+- Choose the order of the tabs. On iPhone and iPad, drag Today, Chart, Cycles, Share and Settings into the order you want in Settings › Tab Order. On the Mac, drag them in the sidebar itself, and right-click one for Reset Sidebar Order. Cana opens on the first one, and each device keeps its own order
 
 ## [1.1.0] - 2026-12-19
 

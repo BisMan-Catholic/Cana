@@ -31,9 +31,11 @@ struct SettingsView: View {
             healthSection
             remindersSection
             dataSection
+            #if os(iOS)
             Section {
-                NavigationLink(TabOrderView.title) { TabOrderView() }
+                NavigationLink("Tab Order") { TabOrderView() }
             }
+            #endif
             #if DEBUG
             developerSection
             #endif

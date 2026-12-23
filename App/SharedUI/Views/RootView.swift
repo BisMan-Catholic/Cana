@@ -60,13 +60,48 @@ struct MainTabs: View {
         _selection = State(initialValue: TabOrder.saved.first ?? .today)
     }
 
-    /// The tabs in the order set in Settings › Tab Order, leaving out Shared with me
-    /// until someone has sent a cycle.
+    /// The tabs in the saved order (Settings › Tab Order on iPhone and iPad, dragging in
+    /// the sidebar on the Mac), leaving out Shared with me until someone has sent a cycle.
     private var tabs: [MainTab] {
         TabOrder.decode(savedOrder).filter { session.showsTab($0) }
     }
 
     var body: some View {
+        navigation
+            .modifier(DuplicateChartsAlert())
+            .onChange(of: tabs) { _, tabs in
+                if !tabs.contains(selection), let first = tabs.first { selection = first }
+            }
+    }
+
+    #if os(macOS)
+    /// A sidebar, like the Mac's other apps. Drag an item to move it, and the order is kept
+    /// on this Mac; right-click one for Reset Sidebar Order.
+    private var navigation: some View {
+        NavigationSplitView {
+            List(selection: Binding<MainTab?>(get: { selection }, set: { if let tab = $0 { selection = tab } })) {
+                ForEach(tabs) { tab in
+                    Label(tab.title, systemImage: tab.systemImage)
+                        .tag(tab)
+                        .contextMenu {
+                            Button("Reset Sidebar Order") { withAnimation { savedOrder = "" } }
+                                .disabled(savedOrder.isEmpty)
+                        }
+                }
+                .onMove { source, destination in
+                    savedOrder = TabOrder.encode(TabOrder.moving(
+                        TabOrder.decode(savedOrder), visible: tabs, fromOffsets: source, toOffset: destination))
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 200)
+        } detail: {
+            NavigationStack { screen(for: selection) }
+                // A fresh screen for each item, so one item's navigation doesn't carry into another.
+                .id(selection)
+        }
+    }
+    #else
+    private var navigation: some View {
         TabView(selection: $selection) {
             ForEach(tabs) { tab in
                 Tab(tab.title, systemImage: tab.systemImage, value: tab) {
@@ -75,11 +110,8 @@ struct MainTabs: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .modifier(DuplicateChartsAlert())
-        .onChange(of: tabs) { _, tabs in
-            if !tabs.contains(selection), let first = tabs.first { selection = first }
-        }
     }
+    #endif
 
     @ViewBuilder
     private func screen(for tab: MainTab) -> some View {
