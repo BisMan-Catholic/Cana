@@ -64,7 +64,9 @@ import com.bismancatholic.cana.core.DayEntry
 import com.bismancatholic.cana.core.DayInterpretation
 import com.bismancatholic.cana.core.FertilityPhase
 import com.bismancatholic.cana.core.Notation
+import com.bismancatholic.cana.core.PeakEstimator
 import com.bismancatholic.cana.core.PeakMark
+import com.bismancatholic.cana.core.PeakOutlook
 import com.bismancatholic.cana.core.TemperatureUnit
 import com.bismancatholic.cana.core.recordKey
 import com.bismancatholic.cana.core.shortLabel
@@ -90,6 +92,9 @@ fun ChartScreen(
     var editing by remember { mutableStateOf<LocalDate?>(null) }
     val today = remember(state) { LocalDate.now() }
     val cycles = remember(chart, today) { chart?.interpret(today).orEmpty().reversed() }
+    val outlook = remember(chart, cycles) {
+        chart?.let { PeakEstimator.outlook(cycles.reversed(), it.info.method, it.info.options, today) }
+    }
     LaunchedEffect(openDay, chart?.info?.recordKey) {
         selected = openDay?.let { date -> cycles.firstNotNullOfOrNull { it.interpretation.day(date) } }
     }
@@ -139,7 +144,7 @@ fun ChartScreen(
                 return@Column
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
-                item { TodayCard(cycles.firstOrNull(), chart, today, onChart = if (canChart) ({ editing = today }) else null) }
+                item { TodayCard(cycles.firstOrNull(), chart, today, outlook, onChart = if (canChart) ({ editing = today }) else null) }
                 items(cycles, key = { it.input.start.toString() }) { cycle ->
                     CycleSection(cycle, chart, today, onDay = { selected = it })
                 }
@@ -185,7 +190,13 @@ fun ChartScreen(
 }
 
 @Composable
-private fun TodayCard(current: ChartInterpreter.InterpretedCycle?, chart: ChartData, today: LocalDate, onChart: (() -> Unit)?) {
+private fun TodayCard(
+    current: ChartInterpreter.InterpretedCycle?,
+    chart: ChartData,
+    today: LocalDate,
+    outlook: PeakOutlook?,
+    onChart: (() -> Unit)?,
+) {
     val day = current?.interpretation?.day(today)
     Card(Modifier.fillMaxWidth().padding(16.dp)) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -214,6 +225,22 @@ private fun TodayCard(current: ChartInterpreter.InterpretedCycle?, chart: ChartD
                 }
             }
         }
+        outlook?.let { PeakOutlookSection(it) }
+    }
+}
+
+/** Predictable Peak Day, under today. The couple turns it on in Cana on iPhone, iPad or Mac. */
+@Composable
+private fun PeakOutlookSection(outlook: PeakOutlook) {
+    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HorizontalDivider(Modifier.padding(bottom = 8.dp))
+        Text(
+            outlook.headline,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (outlook.level == PeakOutlook.Level.SOON) CanaColors.teal else MaterialTheme.colorScheme.onSurface,
+        )
+        outlook.lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Text(PeakOutlook.FOOTNOTE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

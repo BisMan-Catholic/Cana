@@ -58,6 +58,8 @@ data class MethodOptions(
     val yellowStamps: Boolean = false,
     /** Extra signs switched on beyond the method's primary ones. */
     val extraBiomarkers: Set<Biomarker> = emptySet(),
+    /** Predictable Peak Day: show whether Peak may be coming soon ([PeakEstimator]). Off unless turned on. */
+    val predictPeak: Boolean = false,
 ) {
     fun biomarkers(method: ChartMethod): Set<Biomarker> =
         method.primaryBiomarkers.toSet() + extraBiomarkers.intersect(method.optionalBiomarkers.toSet())

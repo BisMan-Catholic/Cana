@@ -19,7 +19,8 @@ struct TodayView: View {
                 }
                 if let cycle = session.currentCycle {
                     recentDays(cycle)
-                    if !cycle.interpretation.summary.isEmpty {
+                    let outlook = session.peakOutlook
+                    if !cycle.interpretation.summary.isEmpty || outlook != nil {
                         Card {
                             Text("This cycle").font(.headline)
                             ForEach(cycle.interpretation.summary, id: \.self) { line in
@@ -28,6 +29,10 @@ struct TodayView: View {
                             Text("Suggestions from the \(session.method.shortName) rules. Your instructor's reading comes first.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                            if let outlook {
+                                Divider()
+                                PeakOutlookView(outlook: outlook)
+                            }
                         }
                     }
                 } else {
@@ -131,6 +136,35 @@ struct TodayView: View {
                 }
                 .onAppear { if let last = days.last?.date { proxy.scrollTo(last, anchor: .trailing) } }
             }
+        }
+    }
+}
+
+/// Predictable Peak Day, at the end of This cycle.
+struct PeakOutlookView: View {
+    let outlook: PeakOutlook
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(outlook.headline, systemImage: icon)
+                .font(.subheadline.bold())
+                .foregroundStyle(outlook.level == .soon ? Theme.teal : .primary)
+            ForEach(outlook.lines, id: \.self) { line in
+                Text(line).font(.subheadline)
+            }
+            Text(PeakOutlook.footnote)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var icon: String {
+        switch outlook.level {
+        case .soon: "sparkles"
+        case .possible: "arrow.up.forward.circle"
+        case .notYet: "calendar"
+        case .later: "hourglass"
         }
     }
 }

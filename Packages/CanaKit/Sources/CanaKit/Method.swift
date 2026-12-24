@@ -121,10 +121,14 @@ public struct MethodOptions: Codable, Hashable, Sendable {
     public var yellowStamps: Bool
     /// Extra signs switched on beyond the method's primary ones.
     public var extraBiomarkers: Set<Biomarker>
+    /// Predictable Peak Day: show on Today whether Peak may be coming soon
+    /// (`PeakEstimator`). Off unless the couple turns it on.
+    public var predictPeak: Bool
 
-    public init(yellowStamps: Bool = false, extraBiomarkers: Set<Biomarker> = []) {
+    public init(yellowStamps: Bool = false, extraBiomarkers: Set<Biomarker> = [], predictPeak: Bool = false) {
         self.yellowStamps = yellowStamps
         self.extraBiomarkers = extraBiomarkers
+        self.predictPeak = predictPeak
     }
 
     public func biomarkers(for method: ChartMethod) -> Set<Biomarker> {
@@ -139,9 +143,10 @@ public struct MethodOptions: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         yellowStamps = try c.decodeIfPresent(Bool.self, forKey: .yellowStamps) ?? false
         extraBiomarkers = try c.decodeIfPresent(Set<Biomarker>.self, forKey: .extraBiomarkers) ?? []
+        predictPeak = try c.decodeIfPresent(Bool.self, forKey: .predictPeak) ?? false
     }
 
-    enum CodingKeys: String, CodingKey { case yellowStamps, extraBiomarkers }
+    enum CodingKeys: String, CodingKey { case yellowStamps, extraBiomarkers, predictPeak }
 
     public func jsonString() -> String {
         (try? String(data: JSONEncoder().encode(self), encoding: .utf8)) ?? "{}"

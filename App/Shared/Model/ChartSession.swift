@@ -102,6 +102,14 @@ final class ChartSession {
     var currentCycle: CycleRecord? { cycles.last }
     var todayInterpretation: DayInterpretation? { currentCycle?.interpretation.day(today) }
 
+    /// Predictable Peak Day for the current cycle, when the couple turned it on.
+    var peakOutlook: PeakOutlook? {
+        PeakEstimator.outlook(
+            cycles: cycles.map { (input: $0.input, interpretation: $0.interpretation) },
+            method: method, options: options, today: today
+        )
+    }
+
     func tracks(_ marker: Biomarker) -> Bool { options.tracks(marker, in: method) }
 
     func cycle(containing date: LocalDate) -> CycleRecord? {
