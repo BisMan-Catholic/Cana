@@ -137,10 +137,16 @@ struct SettingsView: View {
                 Text("°F").tag(TemperatureUnit.fahrenheit)
                 Text("°C").tag(TemperatureUnit.celsius)
             }
+            Toggle("Predictable Peak Day", isOn: Binding(
+                get: { session.options.predictPeak },
+                set: { var o = session.options; o.predictPeak = $0; session.updateSettings(options: o) }))
         } header: {
             Text("Chart")
         } footer: {
-            Text("Leave the chart name blank to call it \(session.chart?.defaultTitle ?? "Our chart"). Your spouse sees the same name.")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Leave the chart name blank to call it \(session.chart?.defaultTitle ?? "Our chart"). Your spouse sees the same name.")
+                Text("Predictable Peak Day shows in This cycle on Today whether Peak may be coming soon, from the signs the \(session.method.shortName) rules watch for and the days your past Peaks came. It's an estimate, not one of the method's rules, and it's on for both of you.")
+            }
         }
         .disabled(!session.canEditChart)
     }

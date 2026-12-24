@@ -78,6 +78,12 @@ struct WatchTodayView: View {
                     }
                 }
                 .privacySensitive()
+                if let outlook = session.peakOutlook, outlook.level == .soon || outlook.level == .possible {
+                    Label(outlook.headline, systemImage: "sparkles")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.teal)
+                        .privacySensitive()
+                }
             }
             if session.canEditChart {
                 NavigationLink {
