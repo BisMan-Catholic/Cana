@@ -9,6 +9,8 @@ struct CanaMacApp: App {
     @State private var session = ChartSession.shared
 
     init() {
+        // Chart PDFs and CSVs from earlier shares that weren't cleaned up when their sheet closed.
+        TempFile.removeLeftovers()
         if ScreenshotMode.isActive {
             MainActor.assumeIsolated { ScreenshotMode.seed(ChartSession.shared) }
         }

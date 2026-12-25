@@ -65,7 +65,7 @@ struct SnapshotDetailView: View {
                 Menu {
                     if let data = snapshot.pdfData {
                         Button {
-                            if let url = TempFile.write(data, name: "\(snapshot.title ?? "Cana cycle").pdf") { FileSharer.share(url) }
+                            if let url = TempFile.write(data, name: "\(snapshot.title ?? "Cana cycle").pdf", fallbackName: "Cana cycle") { FileSharer.share(url) }
                         } label: {
                             Label("Export PDF", systemImage: "square.and.arrow.up")
                         }

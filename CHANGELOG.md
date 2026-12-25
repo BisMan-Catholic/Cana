@@ -13,6 +13,10 @@ All notable changes to Cana are documented here. The format follows
 - Choose the order of the tabs. On iPhone and iPad, drag Today, Chart, Cycles, Share and Settings into the order you want in Settings › Tab Order. On the Mac, drag them in the sidebar itself, and right-click one for Reset Sidebar Order. Cana opens on the first one, and each device keeps its own order
 - Predictable Peak Day, off unless you turn it on in Settings › Chart. This cycle on Today then says whether Peak may be coming soon, from the signs your method watches as Peak gets closer (like peak-type mucus, a High monitor reading or a positive LH test) and the days your last six Peaks came. It's an estimate, not one of the method's rules, and it shows on Apple Watch and Android too
 
+### Security
+- Chart PDFs, CSVs and email attachments you share or save are deleted once the share sheet or save panel closes, and any left behind are cleared the next time Cana opens. On iPhone and iPad they're also protected while the device is locked
+- A shared cycle's title can no longer put its exported PDF outside Cana's export folder. Slashes, hidden characters and leading dots are taken out of titles before they name a file
+
 ## [1.1.0] - 2026-12-19
 
 ### Added
