@@ -14,6 +14,9 @@ final class MessagesViewController: MSMessagesAppViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Cycle PDFs attached to earlier messages. A recent one may still be waiting in the
+        // message field, so only those older than a day go.
+        TempFile.removeLeftovers(olderThan: 24 * 60 * 60)
         PersistenceController.shared.viewContext.transactionAuthor = "messages"
         model.controller = self
 

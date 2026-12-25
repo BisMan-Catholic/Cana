@@ -129,13 +129,18 @@ struct ChartScreen: View {
     }
 }
 
-/// Shares or saves an exported file.
+/// Shares or saves an exported file, then deletes it.
 @MainActor
 enum FileSharer {
     static func share(_ url: URL) {
         #if os(iOS)
-        guard let presenter = UIApplication.topViewController else { return }
+        guard let presenter = UIApplication.topViewController else {
+            TempFile.remove(url)
+            return
+        }
         let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        // Called when the sheet closes, shared or not; anything it shared has its own copy by then.
+        vc.completionWithItemsHandler = { _, _, _, _ in TempFile.remove(url) }
         vc.popoverPresentationController?.sourceView = presenter.view
         vc.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.maxX - 40, y: 60, width: 1, height: 1)
         presenter.present(vc, animated: true)
@@ -147,6 +152,7 @@ enum FileSharer {
             try? FileManager.default.removeItem(at: destination)
             try? FileManager.default.copyItem(at: url, to: destination)
         }
+        TempFile.remove(url)
         #endif
     }
 }

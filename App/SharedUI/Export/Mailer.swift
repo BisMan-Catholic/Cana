@@ -23,12 +23,12 @@ struct OutgoingEmail {
 /// mail app on the Mac. Falls back to the share sheet when Mail isn't set up.
 @MainActor
 enum Mailer {
+    /// The attachments as protected temporary files, for the share sheet or the
+    /// Mac's mail app. The share sheet deletes them when it closes; files handed
+    /// to the Mac's mail app are deleted on the next launch.
     static func temporaryFiles(for attachments: [EmailAttachment]) -> [URL] {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("cana-outgoing", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return attachments.compactMap { a in
-            let url = dir.appendingPathComponent(a.fileName)
-            do { try a.data.write(to: url, options: .atomic); return url } catch { return nil }
+        attachments.compactMap { a in
+            TempFile.write(a.data, name: a.fileName, folder: TempFile.outgoingFolder, fallbackName: "Cana attachment")
         }
     }
 
@@ -53,8 +53,10 @@ enum Mailer {
             }
             presenter.present(vc, animated: true)
         } else {
-            let items: [Any] = [email.body] + temporaryFiles(for: email.attachments)
+            let files = temporaryFiles(for: email.attachments)
+            let items: [Any] = [email.body] + files
             let vc = UIActivityViewController(activityItems: items, applicationActivities: nil)
+            vc.completionWithItemsHandler = { _, _, _, _ in for file in files { TempFile.remove(file) } }
             vc.popoverPresentationController?.sourceView = presenter.view
             vc.popoverPresentationController?.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 1, height: 1)
             presenter.present(vc, animated: true)
