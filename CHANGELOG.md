@@ -4,7 +4,7 @@ All notable changes to Cana are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2026-12-25
 
 ### Added
 - A Time Sensitive setting for the daily reminder in Settings › Reminders. It lets the reminder through Focus and keeps it on the Lock Screen longer, and still stays quiet in silent mode
